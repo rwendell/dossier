@@ -88,7 +88,7 @@ export function buildTailorPrompt({
     '',
     `Tailor the resume for the ${job.title} role${job.company ? ` at ${job.company}` : ''}.`,
     job.source === 'generic'
-      ? 'This is a general-purpose resume, not a specific job. Follow the generic prioritization criteria in the job description.'
+      ? 'This is a general-purpose resume, not a specific job. Follow the generic prioritization criteria in the job description. Do not analyze job requirements or report gaps; set `trace.requirements` and `trace.gaps` to empty arrays.'
       : '',
     'The resume must fit on exactly one page and fill it. Return the JSON object described in your system prompt. Output JSON only.',
   );

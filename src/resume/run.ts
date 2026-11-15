@@ -59,6 +59,7 @@ import {
   TRIM_PLANS,
 } from './one-page.js';
 import { buildBulletPrompt, buildGapPrompt, buildTailorPrompt } from './prompt.js';
+import { shouldRunGapPreflight } from './preflight.js';
 import { resolveFontOverride } from './fonts.js';
 import {
   createPageMeasurer,
@@ -217,7 +218,14 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
 
   const shouldPrompt = options.prompt ?? true;
   const shouldPreflight = options.preflight ?? true;
-  if (shouldPreflight && shouldPrompt && isInteractive()) {
+  if (
+    shouldRunGapPreflight({
+      generic,
+      preflight: shouldPreflight,
+      prompt: shouldPrompt,
+      interactive: isInteractive(),
+    })
+  ) {
     await runGapPreflight({
       career,
       job,
@@ -284,6 +292,10 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
   }
 
   normalizeTraceEvidence(draft, career, candidates);
+  if (generic) {
+    draft.trace.requirements = [];
+    draft.trace.gaps = [];
+  }
 
   if (!draft.resume.$schema) {
     draft.resume.$schema =

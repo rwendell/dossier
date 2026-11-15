@@ -193,4 +193,22 @@ describe('tailor prompt', () => {
     expect(prompt).not.toContain('<confirmed_facts>');
     expect(prompt).not.toContain('Understanding of web development principles');
   });
+
+  it('tells the tailor not to report gaps for a generic resume', () => {
+    const prompt = buildTailorPrompt({
+      career,
+      job: {
+        ...job,
+        title: 'Software Engineer',
+        company: '',
+        body: 'Build a general-purpose resume.',
+        source: 'generic',
+      },
+      slug: 'generic',
+      candidates: [],
+    });
+    expect(prompt).toContain(
+      'Do not analyze job requirements or report gaps',
+    );
+  });
 });
