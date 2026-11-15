@@ -68,26 +68,11 @@ Run `dossier <command> --help` for flags.
 | `~/.local/share/dossier/freelance.yml` | Proposal defaults |
 | `~/.config/dossier/config.yml` | Theme, provider, output, cache |
 | `~/.cache/dossier/` | Regenerable cache: synced projects, logs, precursors, traces |
+| `~/.cache/confirmed-facts.json/` | Facts confirmed in the gap picker |
+
 
 A source checkout uses `<repo>/.cache` instead. Run `dossier paths` to see the
 active paths.
-
-### Gap fact bank
-
-Facts confirmed in the gap picker are stored in:
-
-```text
-<cache>/confirmed-facts.json
-```
-
-For an installed copy, the active file is
-`~/.cache/dossier/confirmed-facts.json`. In a source checkout it is
-`.cache/confirmed-facts.json`. The file also holds gaps marked `merged` or
-`acknowledged`. Because it lives in the cache, `dossier clean` removes it. Put
-facts you want to keep permanently in `career.yml` or `career.private.yml`.
-
-See [Tailoring and gaps](docs/tailoring.md#gap-resolution) for the picker flow
-and target rules.
 
 ## Documentation
 
