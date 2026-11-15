@@ -85,7 +85,7 @@ export function buildCareer(resume: Record<string, unknown>): Career {
   const projects = arrayOfObjects(resume.projects).map((project, index) =>
     toProject(project, index),
   );
-  const skills = Array.isArray(resume.skills)
+  const skillGroups = Array.isArray(resume.skills)
     ? resume.skills
         .map((skill) => {
           if (typeof skill === 'string') return { name: skill };
@@ -123,7 +123,7 @@ export function buildCareer(resume: Record<string, unknown>): Career {
       : undefined,
     roles,
     projects,
-    skills,
+    skillGroups,
     education: arrayOfObjects(resume.education).map((entry) =>
       compact({
         id: slugify(str(entry.institution)) || undefined,
@@ -136,7 +136,7 @@ export function buildCareer(resume: Record<string, unknown>): Career {
         score: str(entry.score),
       }),
     ),
-    constraints: { doNotClaim: [] },
+    constraints: [],
     transferable: [],
   });
 

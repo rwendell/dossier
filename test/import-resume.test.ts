@@ -66,7 +66,7 @@ describe('JSON Resume import', () => {
     expect(career.projects[0]?.highlights[0]?.id).toBe(
       'meal-planner-1',
     );
-    expect(career.skills).toHaveLength(1);
+    expect(career.skillGroups).toHaveLength(1);
     expect(career.education[0]?.institution).toBe('Iowa State University');
     expect(career.basics?.name).toBeUndefined();
     expect(career.basics?.profiles?.[0]?.network).toBe('GitHub');

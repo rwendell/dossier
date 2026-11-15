@@ -1,11 +1,13 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadCareer } from '../career/load.js';
 import { loadConfig } from '../config/config.js';
 import { precursorPathFor, resolveOutputDir } from '../config/paths.js';
+import { attachConfirmedFacts, applyConfirmedTargets } from '../evidence/confirmed.js';
 import { loadAllCandidates } from '../projects/store.js';
 import { locateTrace } from '../resume/find.js';
 import { getPdfPageCount } from '../resume/render.js';
+import { normalizeTraceEvidence } from '../resume/trace.js';
 import type { Resume, Trace } from '../resume/types.js';
 import { verifyTailoredResume } from '../resume/verify.js';
 import { slugify } from '../util/slug.js';
@@ -32,7 +34,13 @@ export async function runVerify(options: VerifyRunOptions): Promise<void> {
     readFileSync(resolved.tracePath, 'utf8'),
   ) as Trace;
   const { career } = loadCareer();
+  attachConfirmedFacts(career);
+  applyConfirmedTargets(career);
   const candidates = loadAllCandidates(career);
+  const normalized = normalizeTraceEvidence({ resume, trace }, career, candidates);
+  if (normalized && resolved.tracePath) {
+    writeFileSync(resolved.tracePath, `${JSON.stringify(trace, null, '\t')}\n`);
+  }
 
   const verification = await verifyTailoredResume({
     resume,

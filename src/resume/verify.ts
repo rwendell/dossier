@@ -1,8 +1,9 @@
 import jsonResumeSchema from '@jsonresume/schema';
-import type { Career } from '../career/schema.js';
+import type { Career, ConfirmedFact } from '../career/schema.js';
 import {
   buildAllowedYears,
   buildEvidenceMap,
+  buildExperienceYears,
   checkNumbers,
   type Candidate,
 } from '../evidence/verify.js';
@@ -55,11 +56,15 @@ export async function verifyTailoredResume({
 
   const known = buildEvidenceMap(career, candidates, '');
   const allowedYears = buildAllowedYears(career);
+  const experienceYears = buildExperienceYears(career);
   const bulletByPath = new Map(
     (trace.bullets ?? []).map((entry) => [entry.path, entry]),
   );
   const rolesByCompany = new Map(
     career.roles.map((role) => [normalizeCompany(role.company), role]),
+  );
+  const confirmedById = new Map(
+    career.confirmed.map((fact) => [fact.id, fact]),
   );
 
   for (const [index, work] of (resume.work ?? []).entries()) {
@@ -99,8 +104,16 @@ export async function verifyTailoredResume({
         bulletByPath,
         known,
         allowedYears,
+        experienceYears,
         errors,
         warnings,
+      });
+      checkConfirmedTarget({
+        path,
+        bulletByPath,
+        confirmedById,
+        expectedTarget: role ? `role:${role.id}` : '',
+        errors,
       });
     }
   }
@@ -127,8 +140,16 @@ export async function verifyTailoredResume({
         bulletByPath,
         known,
         allowedYears,
+        experienceYears,
         errors,
         warnings,
+      });
+      checkConfirmedTarget({
+        path,
+        bulletByPath,
+        confirmedById,
+        expectedTarget: projectTarget(matched),
+        errors,
       });
     }
   }
@@ -144,6 +165,7 @@ export async function verifyTailoredResume({
       path: 'basics.summary',
       known,
       allowedYears,
+      experienceYears,
       errors,
     });
   }
@@ -175,6 +197,7 @@ function verifyBullet({
   bulletByPath,
   known,
   allowedYears,
+  experienceYears,
   errors,
   warnings,
 }: {
@@ -183,6 +206,7 @@ function verifyBullet({
   bulletByPath: Map<string, { evidence?: string[] }>;
   known: Map<string, string>;
   allowedYears: Set<string>;
+  experienceYears: number;
   errors: string[];
   warnings: string[];
 }): void {
@@ -202,11 +226,56 @@ function verifyBullet({
     path,
     known,
     allowedYears,
+    experienceYears,
     errors,
   });
   if (evidence.length > 3) {
     warnings.push(`${path} cites ${evidence.length} evidence ids`);
   }
+}
+
+function checkConfirmedTarget({
+  path,
+  bulletByPath,
+  confirmedById,
+  expectedTarget,
+  errors,
+}: {
+  path: string;
+  bulletByPath: Map<string, { evidence?: string[] }>;
+  confirmedById: Map<string, ConfirmedFact>;
+  expectedTarget: string;
+  errors: string[];
+}): void {
+  if (!expectedTarget) return;
+  const bullet = bulletByPath.get(path);
+  for (const id of bullet?.evidence ?? []) {
+    const factId = id.startsWith('user:')
+      ? id.slice('user:'.length)
+      : id.startsWith('confirmed:')
+        ? id.slice('confirmed:'.length)
+        : '';
+    if (!factId) continue;
+    const fact = confirmedById.get(factId);
+    if (!fact) continue;
+    if (
+      !fact.target.startsWith('role:') &&
+      !fact.target.startsWith('project:')
+    ) {
+      continue;
+    }
+    if (fact.target !== expectedTarget) {
+      errors.push(
+        `${path} cites user-confirmed fact "${fact.id}" targeted at ${fact.target}, not ${expectedTarget}`,
+      );
+    }
+  }
+}
+
+function projectTarget(value: unknown): string {
+  if (!value || typeof value !== 'object' || !('id' in value)) return '';
+  const id = (value as { id?: unknown }).id;
+  return typeof id === 'string' && id ? `project:${id}` : '';
 }
 
 function verifyEvidenceNumbers({
@@ -215,6 +284,7 @@ function verifyEvidenceNumbers({
   path,
   known,
   allowedYears,
+  experienceYears,
   errors,
 }: {
   text: string;
@@ -222,6 +292,7 @@ function verifyEvidenceNumbers({
   path: string;
   known: Map<string, string>;
   allowedYears: Set<string>;
+  experienceYears: number;
   errors: string[];
 }): void {
   const texts: string[] = [];
@@ -234,7 +305,14 @@ function verifyEvidenceNumbers({
     }
   }
   if (texts.length > 0) {
-    checkNumbers(text, texts.join('\n'), path, errors, allowedYears);
+    checkNumbers(
+      text,
+      texts.join('\n'),
+      path,
+      errors,
+      allowedYears,
+      experienceYears,
+    );
   }
 }
 

@@ -1,5 +1,5 @@
-import type { Career } from '../career/schema.js';
-import type { Resume } from './types.js';
+import type { Career, ConfirmedFact } from '../career/schema.js';
+import type { Resume, ResumeSkillGroup } from './types.js';
 
 export function filterExcludedSkills(
   resume: Resume,
@@ -30,6 +30,49 @@ export function filterExcludedSkills(
   return [...new Set(removed)];
 }
 
+/**
+ * Ensure confirmed facts with target `skills` appear in the resume skill
+ * groups. The model is instructed to add them; this is the deterministic
+ * fallback for when it forgets.
+ */
+export function ensureConfirmedSkills(
+  resume: Resume,
+  career: Career,
+): string[] {
+  const facts = career.confirmed.filter((fact) => fact.target === 'skills');
+  if (facts.length === 0) return [];
+
+  if (!Array.isArray(resume.skills) || resume.skills.length === 0) {
+    resume.skills = [{ name: 'Additional', keywords: [] }];
+  }
+
+  const groups = resume.skills!;
+  const excluded = excludedSkillSet(career);
+  const added: string[] = [];
+
+  for (const fact of facts) {
+    for (const skill of fact.skills) {
+      const normalized = normalizeSkill(skill);
+      if (
+        !normalized ||
+        excluded.has(normalized) ||
+        GENERIC_SKILL_WORDS.has(normalized)
+      ) {
+        continue;
+      }
+      if (hasKeyword(groups, normalized)) continue;
+
+      const group = chooseSkillGroup(groups, fact);
+      group.keywords ??= [];
+      const display = displaySkill(skill);
+      group.keywords.push(display);
+      added.push(display);
+    }
+  }
+
+  return [...new Set(added)];
+}
+
 export function findExcludedSkills(
   resume: Resume,
   career: Career,
@@ -56,3 +99,122 @@ export function normalizeSkill(value: unknown): string {
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 }
+
+function hasKeyword(groups: ResumeSkillGroup[], normalized: string): boolean {
+  return groups.some((group) =>
+    (group.keywords ?? []).some(
+      (keyword) => normalizeSkill(keyword) === normalized,
+    ),
+  );
+}
+
+function chooseSkillGroup(
+  groups: ResumeSkillGroup[],
+  fact: ConfirmedFact,
+): ResumeSkillGroup {
+  const text = `${fact.text} ${fact.skills.join(' ')}`.toLowerCase();
+  const category = classify(text);
+  if (category) {
+    const match = groups.find((group) =>
+      (group.name ?? '').toLowerCase().includes(category),
+    );
+    if (match) return match;
+  }
+  return groups[groups.length - 1]!;
+}
+
+function classify(text: string): 'data' | 'language' | 'tool' | null {
+  if (DATA_WORDS.some((word) => text.includes(word))) return 'data';
+  if (LANGUAGE_WORDS.some((word) => text.includes(word))) return 'language';
+  if (TOOL_WORDS.some((word) => text.includes(word))) return 'tool';
+  return null;
+}
+
+function displaySkill(value: string): string {
+  return String(value)
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => {
+      const lower = word.toLowerCase();
+      if (ACRONYMS.has(lower)) return lower.toUpperCase();
+      return `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+    })
+    .join(' ');
+}
+
+const LANGUAGE_WORDS = [
+  'python',
+  'java',
+  'typescript',
+  'javascript',
+  'kotlin',
+  'c#',
+  'react',
+  'svelte',
+  'spring',
+  'jpa',
+  'hibernate',
+  'sql',
+];
+
+const DATA_WORDS = [
+  'aws',
+  'gcp',
+  'google cloud',
+  'azure',
+  'bigquery',
+  'snowflake',
+  'kafka',
+  'data',
+  'pipeline',
+  'warehouse',
+];
+
+const TOOL_WORDS = [
+  'gemini',
+  'windsurf',
+  'copilot',
+  'chatgpt',
+  'claude',
+  'llm',
+  'ai assistant',
+  'automation',
+  'git',
+  'jest',
+  'cypress',
+  'terraform',
+];
+
+const GENERIC_SKILL_WORDS = new Set([
+  'between',
+  'multiple',
+  'systems',
+  'proficiency',
+  'complex',
+  'flows',
+  'particularly',
+  'designing',
+  'developing',
+  'applications',
+]);
+
+const ACRONYMS = new Set([
+  'aws',
+  'gcp',
+  'api',
+  'sql',
+  'llm',
+  'ci/cd',
+  'html',
+  'css',
+  'json',
+  'yaml',
+  'oauth',
+  'jwt',
+  'rest',
+  'usb',
+  'ocr',
+  'hr',
+  'ui',
+  'ux',
+]);

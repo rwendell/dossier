@@ -15,6 +15,8 @@ import {
   getGithubCacheFile,
   getLocalProjectsCacheFile,
 } from '../config/paths.js';
+import { withSpinner } from '../util/spinner.js';
+import { scanProjectSignals } from './signals.js';
 import type { GitHubData, LocalProject, LocalProjectsData } from './types.js';
 
 export interface SyncLocalOptions {
@@ -94,30 +96,32 @@ export function syncLocal(options: SyncLocalOptions = {}): LocalProjectsData {
   console.log(`dossier: scanning ${localRoot}`);
 
   const projects: LocalProject[] = [];
-  for (const entry of readdirSync(localRoot, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    if (entry.name.startsWith('.')) continue;
-    const normalizedName = entry.name.toLowerCase();
-    if (
-      !include.has(normalizedName) &&
-      (effectiveExclude.has(normalizedName) ||
-        DEFAULT_EXCLUDES.has(normalizedName))
-    ) {
-      continue;
-    }
+  withSpinner(`Scanning ${localRoot}...`, () => {
+    for (const entry of readdirSync(localRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      if (entry.name.startsWith('.')) continue;
+      const normalizedName = entry.name.toLowerCase();
+      if (
+        !include.has(normalizedName) &&
+        (effectiveExclude.has(normalizedName) ||
+          DEFAULT_EXCLUDES.has(normalizedName))
+      ) {
+        continue;
+      }
 
-    const fullPath = join(localRoot, entry.name);
-    if (!existsSync(fullPath)) continue;
-    const project = inspectProject(entry.name, fullPath, {
-      readmeChars,
-      maxFiles,
-      exclude: effectiveExclude,
-      include,
-      githubFullNames,
-      authorArgs,
-    });
-    if (project) projects.push(project);
-  }
+      const fullPath = join(localRoot, entry.name);
+      if (!existsSync(fullPath)) continue;
+      const project = inspectProject(entry.name, fullPath, {
+        readmeChars,
+        maxFiles,
+        exclude: effectiveExclude,
+        include,
+        githubFullNames,
+        authorArgs,
+      });
+      if (project) projects.push(project);
+    }
+  });
 
   projects.sort((a, b) => {
     if (a.included !== b.included) return a.included ? -1 : 1;
@@ -177,7 +181,7 @@ function inspectProject(
 
   const reasons: string[] = [];
   if (context.exclude.has(name.toLowerCase())) {
-    reasons.push('excluded in career.yml or career.private.yml');
+    reasons.push('excluded in the career fact bank');
   }
   if (!readme && !description && languages.length === 0) {
     reasons.push('no README or project manifest');
@@ -215,6 +219,7 @@ function inspectProject(
     lastCommit,
     included: reasons.length === 0,
     reasons,
+    signals: scanProjectSignals(fullPath),
   };
 }
 

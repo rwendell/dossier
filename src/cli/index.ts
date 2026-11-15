@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import { setCliCacheSelection, type CacheMode } from '../config/paths.js';
+import { styles } from '../util/style.js';
 import { doctorCommand } from './commands/doctor.js';
 import { initCommand } from './commands/init.js';
 import { pathsCommand } from './commands/paths.js';
@@ -82,13 +83,13 @@ const cli = yargs(hideBin(process.argv))
   .version(packageJson.version ?? '0.0.0')
   .fail((message, error) => {
     if (error) throw error;
-    console.error(`dossier: ${message}`);
+    console.error(`${styles.error('dossier:')} ${message}`);
     process.exit(1);
   });
 
 try {
   await cli.parseAsync();
 } catch (error) {
-  console.error(`dossier: ${(error as Error).message}`);
+  console.error(`${styles.error('dossier:')} ${(error as Error).message}`);
   process.exit(1);
 }

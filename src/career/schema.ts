@@ -78,6 +78,32 @@ export const EducationSchema = z
   })
   .passthrough();
 
+export const SkillGroupSchema = z
+  .object({
+    name: z.string().optional(),
+    keywords: z.array(z.string()).default([]),
+  })
+  .passthrough();
+
+export const ConfirmedFactSchema = z
+  .object({
+    id: z.string().min(1),
+    text: z.string().min(1),
+    /** The original job requirement this fact resolves. */
+    requirement: z.string().optional(),
+    /** The user's description of what they actually did. */
+    description: z.string().optional(),
+    /** True when the fact has been folded into the career fact bank. */
+    merged: z.boolean().optional(),
+    skills: z.array(z.string()).default([]),
+    /** `skills`, `summary`, `role:<id>`, or `project:<id>`. */
+    target: z.string().default('skills'),
+    source: z.literal('user-confirmed').default('user-confirmed'),
+    addedAt: z.string().optional(),
+    job: z.string().optional(),
+  })
+  .passthrough();
+
 export const TransferableSchema = z
   .object({
     evidence: z.string(),
@@ -93,7 +119,12 @@ export const CareerSchema = z
     generic: PassthroughObject.optional(),
     roles: z.array(RoleSchema).default([]),
     projects: z.array(ProjectSchema).default([]),
+    preferredProjects: z.array(z.string()).default([]),
     education: z.array(EducationSchema).default([]),
+    skillGroups: z.array(SkillGroupSchema).default([]),
+    /** Self-asserted facts confirmed by the user, with `user:` evidence ids. */
+    confirmed: z.array(ConfirmedFactSchema).default([]),
+    /** Legacy JSON Resume-style skills. New data belongs in `skillGroups`. */
     skills: z.array(z.unknown()).default([]),
     skillExclude: z.array(z.string()).default([]),
     constraints: z.unknown().optional(),
@@ -109,4 +140,5 @@ export type Achievement = z.infer<typeof AchievementSchema>;
 export type Project = z.infer<typeof ProjectSchema>;
 export type Highlight = z.infer<typeof HighlightSchema>;
 export type Education = z.infer<typeof EducationSchema>;
+export type ConfirmedFact = z.infer<typeof ConfirmedFactSchema>;
 export type Transferable = z.infer<typeof TransferableSchema>;

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CareerSchema } from '../src/career/schema.js';
+import { buildExperienceYears } from '../src/evidence/verify.js';
 import {
   collectUnusedAchievements,
   trimResume,
@@ -11,6 +12,7 @@ import { findTailoredResume } from '../src/resume/find.js';
 import {
   fillProjectBulletTrace,
   hasTraceCoverage,
+  normalizeTraceEvidence,
 } from '../src/resume/trace.js';
 import type { Resume, Trace } from '../src/resume/types.js';
 import { verifyTailoredResume } from '../src/resume/verify.js';
@@ -129,6 +131,40 @@ describe('resume trace and one-page helpers', () => {
     expect(hasTraceCoverage(draft.resume, draft.trace)).toBe(true);
   });
 
+  it('normalizes project and candidate names in trace evidence', () => {
+    const draft = {
+      resume: structuredClone(resume),
+      trace: {
+        summary_evidence: ['Meal Planner'],
+        bullets: [
+          {
+            path: 'projects[0].highlights[0]',
+            evidence: ['SlippiOS'],
+          },
+        ],
+        projects: [
+          {
+            name: 'Meal Planner',
+            evidence: ['meal-planner'],
+          },
+        ],
+      },
+    };
+
+    expect(
+      normalizeTraceEvidence(draft, career, [
+        { name: 'SlippiOS', evidence: 'github:SlippiOS/SlippiOS' },
+      ]),
+    ).toBe(true);
+    expect(draft.trace.summary_evidence).toEqual(['project:meal-planner']);
+    expect(draft.trace.bullets[0]?.evidence).toEqual([
+      'github:SlippiOS/SlippiOS',
+    ]);
+    expect(draft.trace.projects[0]?.evidence).toEqual([
+      'project:meal-planner',
+    ]);
+  });
+
   it('trims highlights, projects, skills, and trace entries', () => {
     const draft: Resume = {
       ...structuredClone(resume),
@@ -237,5 +273,138 @@ describe('tailored resume verification', () => {
     expect(result.errors).toContain(
       'work[0].highlights[0] has no trace bullet',
     );
+  });
+
+  it('accepts a project name in summary evidence', async () => {
+    const result = await verifyTailoredResume({
+      resume: {
+        ...resume,
+        basics: {
+          ...resume.basics,
+          summary: 'Built authentication and real-time shared data.',
+        },
+      },
+      trace: { ...trace, summary_evidence: ['Meal Planner'] },
+      career,
+    });
+    expect(result.errors).toEqual([]);
+  });
+
+  it('accepts user-confirmed evidence in a resume', async () => {
+    const withConfirmed = CareerSchema.parse({
+      ...career,
+      confirmed: [
+        {
+          id: 'python',
+          text: 'Python',
+          skills: ['python'],
+        },
+      ],
+    });
+    const result = await verifyTailoredResume({
+      resume: {
+        ...resume,
+        basics: {
+          ...resume.basics,
+          summary: 'Used Python for automation.',
+        },
+        work: [
+          {
+            ...resume.work![0]!,
+            highlights: ['Used Python for automation.'],
+          },
+        ],
+      },
+      trace: {
+        ...trace,
+        summary_evidence: ['user:python'],
+        bullets: [
+          { path: 'work[0].highlights[0]', evidence: ['user:python'] },
+          trace.bullets![1]!,
+        ],
+      },
+      career: withConfirmed,
+    });
+    expect(result.errors).toEqual([]);
+  });
+
+  it('rejects a role-targeted fact used in the wrong role', async () => {
+    const withTarget = CareerSchema.parse({
+      ...career,
+      confirmed: [
+        {
+          id: 'python',
+          text: 'Python',
+          skills: ['python'],
+          target: 'role:other',
+        },
+      ],
+    });
+    const result = await verifyTailoredResume({
+      resume: {
+        ...resume,
+        work: [
+          {
+            ...resume.work![0]!,
+            highlights: ['Used Python for automation.'],
+          },
+        ],
+      },
+      trace: {
+        ...trace,
+        bullets: [
+          { path: 'work[0].highlights[0]', evidence: ['user:python'] },
+          trace.bullets![1]!,
+        ],
+      },
+      career: withTarget,
+    });
+    expect(result.errors).toContain(
+      'work[0].highlights[0] cites user-confirmed fact "python" targeted at role:other, not role:example',
+    );
+  });
+
+  it('accepts total years of experience implied by the role dates', async () => {
+    const result = await verifyTailoredResume({
+      resume: {
+        ...resume,
+        basics: {
+          ...resume.basics,
+          summary:
+            'Software engineer with 4+ years delivering production systems.',
+        },
+      },
+      trace,
+      career,
+    });
+    expect(result.errors).toEqual([]);
+  });
+
+  it('rejects a duration longer than the role dates support', async () => {
+    const result = await verifyTailoredResume({
+      resume: {
+        ...resume,
+        basics: {
+          ...resume.basics,
+          summary:
+            'Software engineer with 5+ years delivering production systems.',
+        },
+      },
+      trace,
+      career,
+    });
+    expect(result.errors).toContain(
+      'basics.summary claims 5 years of experience, but the role dates round to 4 years',
+    );
+  });
+
+  it('rounds derived experience to the nearest whole year', () => {
+    const datedCareer = (startDate: string, endDate: string) =>
+      CareerSchema.parse({
+        roles: [{ id: 'example', startDate, endDate, achievements: [] }],
+      });
+
+    expect(buildExperienceYears(datedCareer('2021-08', '2026-01'))).toBe(5);
+    expect(buildExperienceYears(datedCareer('2022-01', '2026-01'))).toBe(4);
   });
 });

@@ -34,7 +34,28 @@ These rules override every stylistic consideration:
 - Every work highlight must be a rewrite of one or more achievements from the
   same role. Cite their ids in the trace.
 - Preserve every number exactly as written in the cited source. Do not round,
-  convert, or invent numbers.
+  convert, or invent numbers. Total years of experience are the one exception:
+  derive them from the role dates, round to the nearest whole year, and never
+  claim more than the rounded total. For example, 4.5 years of role dates
+  supports "5+ years", not "6+ years".
+- `user:` evidence ids are user-confirmed facts. Use them for skills, tools,
+  and summary framing, but never to invent employers, titles, dates, metrics,
+  or scope. If a confirmed fact covers a requirement, mark it `covered` and cite
+  the `user:` id instead of listing it as a gap. Each confirmed fact has
+  `requirement` (the original job requirement) and `text` (the candidate's
+  claim). Use `text` as the source claim and rewrite it as a concrete resume
+  bullet; never copy the `requirement` or the claim verbatim. For
+  `target: skills`, include the fact's `skills` in the skills section. For
+  `target: role:<id>` or `target: project:<id>`, use the injected
+  `confirmed:<id>` achievement or highlight under that entry. For
+  `target: summary`, use it in the summary. When a confirmed fact targets a
+  role or project that already has a highlight covering the same feature, merge
+  the new detail into that highlight instead of adding a second overlapping
+  highlight. Preserve the existing highlight's unique details and append the
+  new detail as a second sentence; remove only repeated project names,
+  technology lists, or scope. Do not compress away details like redirects,
+  session state, scale, or outcomes. A merged project highlight may use two
+  sentences when the second adds a distinct detail.
 - Do not add a technology or skill unless it appears in the cited achievement's
   `skills` or `text`, in the role summary, or in the cited project/GitHub repo.
 - If the job asks for something with no supporting evidence, record it as a gap.
@@ -109,8 +130,10 @@ When you use transferable experience:
   a requirement and the README or local commit context supports the claim. For
   local checkouts of upstream projects, use only the user's local commit
   messages; do not imply ownership of the upstream project. Do not include a
-  candidate just because it exists. For a project entry, use the candidate's
-  repository URL, not its homepage.
+  candidate just because it exists. When `<project_preferences>` is present,
+  prefer higher-ranked projects among those that support the job, but never
+  include an irrelevant project just because it is ranked. For a project entry,
+  use the candidate's repository URL, not its homepage.
 - Use 3 skill groups with 6-8 keywords each. Keywords must come from the fact
   bank's `skillGroups`, achievement/project skills, cited GitHub repositories,
   or the fact bank's `transferable` terms when their source evidence is cited,
@@ -220,6 +243,7 @@ Trace requirements:
   requirements. Project evidence is `github:<repo>` for personal repos,
   `github:<owner>/<repo>` for organization repos, or `local:<name>` for local
   projects. Cite the exact value, including the `github:` or `local:` prefix.
+  Confirmed facts are cited as `user:<id>` from `<confirmed_facts>`.
 - If a requirement is marked `covered`, include at least one evidence id.
 - Set `transferable: true` when a `partial` requirement is supported by
   adjacent rather than direct evidence. This is metadata; it does not relax the

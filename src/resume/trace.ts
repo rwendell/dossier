@@ -1,3 +1,5 @@
+import type { Career } from '../career/schema.js';
+import type { Candidate } from '../evidence/verify.js';
 import type { Resume, TailoredDraft, Trace } from './types.js';
 
 /**
@@ -110,5 +112,54 @@ export function fillProjectBulletTrace(draft: TailoredDraft): boolean {
   }
 
   draft.trace.bullets = bullets;
+  return changed;
+}
+
+/**
+ * The model often cites a project by its display name or id rather than its
+ * canonical evidence id. Rewrite those aliases so the trace is stable and the
+ * verifier does not reject an otherwise grounded summary.
+ */
+export function normalizeTraceEvidence(
+  draft: TailoredDraft,
+  career: Career,
+  candidates: Candidate[] = [],
+): boolean {
+  const aliases = new Map<string, string>();
+  for (const project of career.projects) {
+    if (!project.name || !project.id) continue;
+    const evidence = `project:${project.id}`;
+    aliases.set(project.name.toLowerCase(), evidence);
+    aliases.set(project.id.toLowerCase(), evidence);
+  }
+  for (const candidate of candidates) {
+    if (!candidate.evidence) continue;
+    for (const name of [
+      candidate.name,
+      candidate.displayName,
+      candidate.fullName,
+    ]) {
+      if (!name) continue;
+      const key = String(name).toLowerCase();
+      if (!aliases.has(key)) aliases.set(key, candidate.evidence);
+    }
+  }
+
+  let changed = false;
+  const replace = (id: string): string => {
+    const next = aliases.get(String(id).toLowerCase()) ?? id;
+    if (next !== id) changed = true;
+    return next;
+  };
+
+  draft.trace.summary_evidence = (draft.trace.summary_evidence ?? []).map(
+    replace,
+  );
+  for (const bullet of draft.trace.bullets ?? []) {
+    bullet.evidence = (bullet.evidence ?? []).map(replace);
+  }
+  for (const project of draft.trace.projects ?? []) {
+    project.evidence = (project.evidence ?? []).map(replace);
+  }
   return changed;
 }

@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { loadCareer } from '../career/load.js';
 import { getGithubCacheFile } from '../config/paths.js';
+import { createSpinner } from '../util/spinner.js';
 import { syncLocal } from './sync-local.js';
 import type { GitHubData, GitHubRepo } from './types.js';
 
@@ -124,79 +125,84 @@ export function syncGithub(options: SyncGithubOptions = {}): GitHubData {
 
   const seen = new Set<string>();
   const synced: GitHubRepo[] = [];
+  const spinner = createSpinner();
+  spinner.start(`Fetching ${allRepos.length} repositories...`);
+  try {
+    for (const { repo, source } of allRepos) {
+      const fullName =
+        repo.nameWithOwner ||
+        `${repo.owner?.login ?? user}/${repo.name}`;
+      const key = fullName.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
 
-  for (const { repo, source } of allRepos) {
-    const fullName =
-      repo.nameWithOwner ||
-      `${repo.owner?.login ?? user}/${repo.name}`;
-    const key = fullName.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
+      const reasons: string[] = [];
+      if (
+        excluded.has(repo.name.toLowerCase()) ||
+        excluded.has(fullName.toLowerCase())
+      ) {
+        reasons.push('excluded in the career fact bank');
+      }
 
-    const reasons: string[] = [];
-    if (
-      excluded.has(repo.name.toLowerCase()) ||
-      excluded.has(fullName.toLowerCase())
-    ) {
-      reasons.push('excluded in career.yml or career.private.yml');
-    }
-
-    let readme = '';
-    try {
-      const encoded = gh([
-        'api',
-        `repos/${fullName}/readme`,
-        '--jq',
-        '.content',
-      ]);
-      readme = Buffer.from(encoded, 'base64').toString('utf8');
-    } catch {
-      reasons.push('no README');
-    }
-
-    let languages: Record<string, number> = {};
-    try {
-      languages =
-        ghJson<Record<string, number>>([
+      let readme = '';
+      try {
+        const encoded = gh([
           'api',
-          `repos/${fullName}/languages`,
-        ]) ?? {};
-    } catch {
-      // Language metadata is optional.
+          `repos/${fullName}/readme`,
+          '--jq',
+          '.content',
+        ]);
+        readme = Buffer.from(encoded, 'base64').toString('utf8');
+      } catch {
+        reasons.push('no README');
+      }
+
+      let languages: Record<string, number> = {};
+      try {
+        languages =
+          ghJson<Record<string, number>>([
+            'api',
+            `repos/${fullName}/languages`,
+          ]) ?? {};
+      } catch {
+        // Language metadata is optional.
+      }
+
+      readme = cleanReadme(readme).slice(0, readmeChars);
+
+      if (!readme && !repo.description) {
+        reasons.push('no README or description');
+      }
+
+      const owner = repo.owner?.login || fullName.split('/')[0]!;
+      synced.push({
+        name: repo.name,
+        fullName,
+        owner,
+        source,
+        visibility: repo.isPrivate ? 'private' : 'public',
+        evidence:
+          source === 'org' ? `github:${fullName}` : `github:${repo.name}`,
+        url: repo.url,
+        homepage: repo.homepageUrl || '',
+        description: repo.description || '',
+        topics: (repo.repositoryTopics ?? [])
+          .map((topic) => topic.name ?? '')
+          .filter(Boolean),
+        languages: Object.entries(languages)
+          .sort(([, a], [, b]) => b - a)
+          .map(([name]) => name),
+        stars: repo.stargazerCount ?? 0,
+        pushedAt: repo.pushedAt,
+        createdAt: repo.createdAt,
+        pinned: source === 'github' && pinned.includes(repo.name),
+        included: reasons.length === 0,
+        reasons,
+        readme,
+      });
     }
-
-    readme = cleanReadme(readme).slice(0, readmeChars);
-
-    if (!readme && !repo.description) {
-      reasons.push('no README or description');
-    }
-
-    const owner = repo.owner?.login || fullName.split('/')[0]!;
-    synced.push({
-      name: repo.name,
-      fullName,
-      owner,
-      source,
-      visibility: repo.isPrivate ? 'private' : 'public',
-      evidence:
-        source === 'org' ? `github:${fullName}` : `github:${repo.name}`,
-      url: repo.url,
-      homepage: repo.homepageUrl || '',
-      description: repo.description || '',
-      topics: (repo.repositoryTopics ?? [])
-        .map((topic) => topic.name ?? '')
-        .filter(Boolean),
-      languages: Object.entries(languages)
-        .sort(([, a], [, b]) => b - a)
-        .map(([name]) => name),
-      stars: repo.stargazerCount ?? 0,
-      pushedAt: repo.pushedAt,
-      createdAt: repo.createdAt,
-      pinned: source === 'github' && pinned.includes(repo.name),
-      included: reasons.length === 0,
-      reasons,
-      readme,
-    });
+  } finally {
+    spinner.stop();
   }
 
   synced.sort((a, b) => {

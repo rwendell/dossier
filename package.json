@@ -45,6 +45,7 @@
     "access": "public"
   },
   "dependencies": {
+    "@inquirer/prompts": "^8.8.0",
     "@jsonresume/schema": "1.7.0",
     "cheerio": "^1.2.0",
     "clipboardy": "^5.3.2",
@@ -52,6 +53,7 @@
     "html-to-text": "^10.0.1",
     "jsonresume-theme-straightforward": "0.5.0",
     "pdf-lib": "1.17.1",
+    "picocolors": "^1.1.1",
     "puppeteer": "^24.43.1",
     "resumed": "6.1.0",
     "yaml": "^2.9.1",

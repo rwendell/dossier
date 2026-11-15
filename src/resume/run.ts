@@ -4,6 +4,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { resolve } from 'node:path';
+import { checkbox, input, select } from '@inquirer/prompts';
 import { loadCareer } from '../career/load.js';
 import type { Career } from '../career/schema.js';
 import { loadConfig } from '../config/config.js';
@@ -17,11 +18,19 @@ import {
   resolveOutputDir,
   tracePathFor,
 } from '../config/paths.js';
+import {
+  addConfirmedGaps,
+  applyConfirmedTargets,
+  attachConfirmedFacts,
+  filterUnresolvedGaps,
+  suggestSkillKeywords,
+} from '../evidence/confirmed.js';
+import type { Candidate } from '../evidence/verify.js';
 import { readJobInput } from '../job/input.js';
 import { saveLastJob } from '../job/last.js';
 import type { Job } from '../job/types.js';
 import { prepareAgents } from '../llm/agents.js';
-import { LlmError, runAgent } from '../llm/providers.js';
+import { LlmError, runAgentWithSpinner } from '../llm/providers.js';
 import {
   hasProjectCache,
   loadCandidates,
@@ -29,6 +38,8 @@ import {
 import { slugify } from '../util/slug.js';
 import { openFile } from '../util/open-file.js';
 import { writeRunLog } from '../util/run-log.js';
+import { withSpinnerAsync } from '../util/spinner.js';
+import { styles } from '../util/style.js';
 import {
   applyProfileToCareer,
   loadUpworkProfile,
@@ -47,7 +58,7 @@ import {
   trimResume,
   TRIM_PLANS,
 } from './one-page.js';
-import { buildTailorPrompt } from './prompt.js';
+import { buildBulletPrompt, buildGapPrompt, buildTailorPrompt } from './prompt.js';
 import { resolveFontOverride } from './fonts.js';
 import {
   createPageMeasurer,
@@ -55,8 +66,8 @@ import {
   renderHtml,
   type PageMeasurer,
 } from './render.js';
-import { filterExcludedSkills } from './skills.js';
-import { fillProjectBulletTrace, hasTraceCoverage } from './trace.js';
+import { filterExcludedSkills, ensureConfirmedSkills } from './skills.js';
+import { fillProjectBulletTrace, hasTraceCoverage, normalizeTraceEvidence } from './trace.js';
 import type { Resume, TailoredDraft, Trace } from './types.js';
 import { verifyTailoredResume } from './verify.js';
 
@@ -78,6 +89,8 @@ export interface TailorRunOptions {
   refresh?: boolean;
   noRender?: boolean;
   open?: boolean;
+  prompt?: boolean;
+  preflight?: boolean;
   debug?: boolean;
 }
 
@@ -90,6 +103,8 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
   const profileUrl = options.noProfile ? '' : (options.profile ?? '');
 
   const { career } = loadCareer();
+  attachConfirmedFacts(career);
+  applyConfirmedTargets(career);
 
   if (profileUrl) {
     try {
@@ -188,7 +203,6 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
       'dossier: no project metadata cached; run `dossier sync github` or `dossier sync local` to include repositories.',
     );
   }
-  const prompt = buildTailorPrompt({ career, job, slug, candidates });
 
   console.log(
     `dossier: ${job.company ? `${job.company} — ` : ''}${job.title}`,
@@ -199,15 +213,29 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
     )}`,
   );
 
+  prepareAgents();
+
+  const shouldPrompt = options.prompt ?? true;
+  const shouldPreflight = options.preflight ?? true;
+  if (shouldPreflight && shouldPrompt && isInteractive()) {
+    await runGapPreflight({
+      career,
+      job,
+      slug,
+      candidates,
+      base,
+      options,
+    });
+  }
+
+  const prompt = buildTailorPrompt({ career, job, slug, candidates });
   if (options.debug) {
     writeRunLog(base, '.prompt.txt', prompt);
   }
 
-  prepareAgents();
-
   let generated;
   try {
-    generated = runAgent({
+    generated = runAgentWithSpinner({
       prompt,
       agent: 'dossier-tailor',
       title: `Tailor: ${slug}`,
@@ -226,6 +254,7 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
           return false;
         }
         const draft = value as unknown as TailoredDraft;
+        normalizeTraceEvidence(draft, career, candidates);
         fillProjectBulletTrace(draft);
         return hasTraceCoverage(draft.resume, draft.trace);
       },
@@ -254,6 +283,8 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
     throw new Error('Model response is missing the "trace" object.');
   }
 
+  normalizeTraceEvidence(draft, career, candidates);
+
   if (!draft.resume.$schema) {
     draft.resume.$schema =
       'https://raw.githubusercontent.com/jsonresume/resume-schema/master/schema.json';
@@ -266,6 +297,12 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
   if (removedSkills.length > 0) {
     console.log(
       `dossier: removed vague skills: ${removedSkills.join(', ')}`,
+    );
+  }
+  const addedSkills = ensureConfirmedSkills(draft.resume, career);
+  if (addedSkills.length > 0) {
+    console.log(
+      `dossier: ${styles.info('[info]')} added confirmed skills: ${addedSkills.join(', ')}`,
     );
   }
 
@@ -299,7 +336,9 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
   if (!options.noRender) {
     let measurer: PageMeasurer | null = null;
     try {
-      measurer = await createPageMeasurer();
+      measurer = await withSpinnerAsync('Starting PDF renderer...', () =>
+        createPageMeasurer(),
+      );
       await ensureOnePage({
         resume: draft.resume,
         trace: draft.trace,
@@ -341,9 +380,24 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
   if (!options.noRender) {
     console.log(`dossier: saved ${displayPath(pdfPath)}`);
   }
-  if (finalVerification.gaps.length > 0) {
-    console.log('dossier: gaps:');
-    for (const gap of finalVerification.gaps) console.log(`  - ${gap}`);
+  const unresolvedGaps = filterUnresolvedGaps(
+    finalVerification.gaps,
+    career.confirmed,
+    career.transferable,
+  );
+  if (unresolvedGaps.length > 0) {
+    console.log(
+      'dossier: remaining gaps (the resume above was still generated):',
+    );
+    for (const gap of unresolvedGaps) console.log(`  - ${gap}`);
+    if (shouldPrompt && isInteractive()) {
+      console.log(
+        `dossier: ${styles.info('[info]')} run tailor again to review them in the preflight; this resume is usable`,
+      );
+    }
+    console.log(
+      `dossier: ${styles.ok('[ok]')} resume generated; remaining gaps are informational`,
+    );
   }
 
   const shouldOpen = options.open ?? config.output.open;
@@ -354,6 +408,468 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
       );
     }
   }
+}
+
+async function runGapPreflight({
+  career,
+  job,
+  slug,
+  candidates,
+  base,
+  options,
+}: {
+  career: Career;
+  job: Job;
+  slug: string;
+  candidates: Candidate[];
+  base: string;
+  options: TailorRunOptions;
+}): Promise<void> {
+  const prompt = buildGapPrompt({ career, job, slug, candidates });
+  if (options.debug) {
+    writeRunLog(base, '.gap-prompt.txt', prompt);
+  }
+
+  try {
+    const analysis = runAgentWithSpinner({
+      prompt,
+      agent: 'dossier-scout',
+      title: `Gap analysis: ${slug}`,
+      timeout: options.timeout ?? 10 * 60 * 1000,
+      cwd: getRuntimeDir(),
+      provider: options.provider,
+      model: options.model,
+      accept: (value) => Array.isArray(value?.gaps),
+      onAttempt: ({ phase, label, reason, index, total }) => {
+        if (phase !== 'failed') return;
+        const next = index + 1 < total ? '; trying the next provider' : '';
+        console.warn(`dossier: ${label} failed: ${reason}${next}`);
+      },
+    });
+
+    if (options.debug && analysis.raw) {
+      writeRunLog(base, '.gap-output.jsonl', analysis.raw);
+    }
+
+    const gaps = Array.isArray(analysis.output.gaps)
+      ? analysis.output.gaps.map(String)
+      : [];
+    const unresolved = filterUnresolvedGaps(
+      gaps,
+      career.confirmed,
+      career.transferable,
+    );
+    if (unresolved.length === 0) return;
+
+    console.log('dossier: gaps:');
+    for (const gap of unresolved) console.log(`  - ${gap}`);
+
+    await promptForGaps({
+      gaps: unresolved,
+      jobSlug: slug,
+      job,
+      career,
+      options,
+    });
+    attachConfirmedFacts(career);
+    applyConfirmedTargets(career);
+  } catch (error) {
+    console.warn(
+      `dossier: gap analysis failed; continuing without it: ${(error as Error).message}`,
+    );
+  }
+}
+
+interface PendingGap {
+  gap: string;
+  target: string;
+  description?: string;
+  skills?: string[];
+}
+
+async function promptForGaps({
+  gaps,
+  jobSlug,
+  job,
+  career,
+  options,
+}: {
+  gaps: string[];
+  jobSlug: string;
+  job: Job;
+  career: Career;
+  options: TailorRunOptions;
+}): Promise<void> {
+  try {
+    const selected = await checkbox({
+      message: 'Select gaps that are actually supported by your experience',
+      choices: gaps.map((gap) => ({ name: gap, value: gap })),
+      pageSize: 10,
+      required: false,
+    });
+
+    if (selected.length === 0) {
+      console.log(`dossier: ${styles.info('[info]')} no gaps saved`);
+      return;
+    }
+
+    const choices = targetChoices(career);
+    const pending: PendingGap[] = [];
+    for (const gap of selected) {
+      const target = await select({
+        message: `Where should "${shorten(gap)}" go?`,
+        choices,
+        default: 'skills',
+      });
+      if (target === 'acknowledged') {
+        pending.push({ gap, target });
+        continue;
+      }
+      if (target === 'skills') {
+        const answer = await input({
+          message: `Skills to add for "${shorten(gap)}"`,
+          default: suggestSkillKeywords(gap).join(', '),
+        });
+        pending.push({
+          gap,
+          target,
+          skills: answer
+            .split(',')
+            .map((skill) => skill.trim())
+            .filter(Boolean),
+        });
+        continue;
+      }
+
+      const description = await input({
+        message: `What did you actually do for "${shorten(gap)}"? (leave blank to write the claim yourself)`,
+        default: '',
+      });
+      pending.push({ gap, target, description: description.trim() });
+    }
+
+    const bulletItems = pending
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => item.target !== 'skills' && item.description);
+    const optionsByIndex =
+      bulletItems.length > 0
+        ? await generateBulletOptions({
+            career,
+            job,
+            items: bulletItems,
+            options,
+          })
+        : new Map<number, string[]>();
+
+    const inputs: Array<{
+      text: string;
+      requirement?: string;
+      description?: string;
+      target: string;
+      skills?: string[];
+    }> = [];
+
+    for (const [index, item] of pending.entries()) {
+      if (item.target === 'skills' || item.target === 'acknowledged') {
+        inputs.push({
+          text: item.gap,
+          requirement: item.gap,
+          description: item.description,
+          target: item.target,
+          skills: item.skills,
+        });
+        continue;
+      }
+
+      const bulletOptions = optionsByIndex.get(index) ?? [];
+      let text = item.description || cleanClaim(item.gap);
+      if (bulletOptions.length > 0) {
+        const choice = await chooseBullet(
+          bulletOptions,
+          targetLabel(item.target, career),
+        );
+        if (choice === 'edit') {
+          const edited = await input({
+            message: 'Edit the bullet:',
+            default: bulletOptions[0] ?? text,
+          });
+          text = edited.trim() || bulletOptions[0] || text;
+        } else if (choice === 'description') {
+          text = item.description || text;
+        } else {
+          const optionIndex = Number(choice.slice('option-'.length));
+          text = bulletOptions[optionIndex] ?? bulletOptions[0] ?? text;
+        }
+      } else {
+        const answer = await input({
+          message: `Claim to add under ${targetLabel(item.target, career)} (rewrite as your experience):`,
+          default: text,
+        });
+        text = answer.trim() || text;
+      }
+
+      inputs.push({
+        text,
+        requirement: item.gap,
+        description: item.description,
+        target: item.target,
+      });
+    }
+
+    const result = addConfirmedGaps(inputs, { job: jobSlug });
+    if (result.added.length === 0) {
+      console.log(
+        `dossier: ${styles.info('[info]')} selected gaps were already saved`,
+      );
+      return;
+    }
+
+    console.log(
+      `dossier: ${styles.ok('[ok]')} saved ${result.added.length} confirmed fact(s) to ${displayPath(result.path)}`,
+    );
+    for (const fact of result.added) {
+      console.log(
+        `  ${styles.muted(fact.text)} ${styles.muted('→')} ${targetLabel(fact.target, career)}`,
+      );
+    }
+    console.log(
+      `dossier: ${styles.info('[info]')} building the resume with these facts`,
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/force closed|cancel/i.test(message)) {
+      console.log(`dossier: ${styles.muted('gap review skipped')}`);
+    } else {
+      console.warn(`dossier: could not save gaps: ${message}`);
+    }
+  }
+}
+
+async function generateBulletOptions({
+  career,
+  job,
+  items,
+  options,
+}: {
+  career: Career;
+  job: Job;
+  items: Array<{ item: PendingGap; index: number }>;
+  options: TailorRunOptions;
+}): Promise<Map<number, string[]>> {
+  const prompt = buildBulletPrompt({
+    career,
+    job,
+    items: items.map(({ item, index }) => ({
+      index,
+      requirement: item.gap,
+      target: item.target,
+      description: item.description ?? '',
+      context: targetContext(career, item.target),
+    })),
+  });
+
+  try {
+    const result = runAgentWithSpinner({
+      prompt,
+      agent: 'dossier-bullet-writer',
+      title: 'Bullet options',
+      timeout: options.timeout ?? 10 * 60 * 1000,
+      cwd: getRuntimeDir(),
+      provider: options.provider,
+      model: options.model,
+      accept: (value) => Array.isArray(value?.bullets),
+    });
+    const entries = Array.isArray(result.output.bullets)
+      ? result.output.bullets
+      : [];
+    const resultOptions = new Map<number, string[]>();
+    for (const entry of entries) {
+      if (!entry || typeof entry !== 'object') continue;
+      const record = entry as { index?: unknown; options?: unknown };
+      const index = Number(record.index);
+      if (!Number.isInteger(index)) continue;
+      const values = Array.isArray(record.options)
+        ? record.options.map(String).map((value) => value.trim()).filter(Boolean)
+        : [];
+      if (values.length > 0) resultOptions.set(index, values.slice(0, 3));
+    }
+    return resultOptions;
+  } catch (error) {
+    console.warn(
+      `dossier: bullet generation failed; using manual claims: ${(error as Error).message}`,
+    );
+    return new Map();
+  }
+}
+
+function targetContext(career: Career, target: string): unknown {
+  if (target.startsWith('role:')) {
+    const id = target.slice('role:'.length);
+    const role = career.roles.find((entry) => entry.id === id);
+    if (!role) return null;
+    return {
+      kind: 'role',
+      company: role.company,
+      position: role.position,
+      summary: role.summary,
+      skills: [...new Set(role.achievements.flatMap((entry) => entry.skills ?? []))],
+      highlights: role.achievements
+        .filter((entry) => !String(entry.id).startsWith('confirmed:'))
+        .map((entry) => entry.text),
+    };
+  }
+
+  if (target.startsWith('project:')) {
+    const id = target.slice('project:'.length);
+    const project = career.projects.find((entry) => entry.id === id);
+    if (!project) return null;
+    return {
+      kind: 'project',
+      name: project.name,
+      description: project.description,
+      skills: project.skills,
+      highlights: project.highlights.map((entry) => entry.text),
+    };
+  }
+
+  if (target === 'summary') {
+    return { kind: 'summary', summary: career.summary };
+  }
+
+  return null;
+}
+
+async function chooseBullet(
+  options: string[],
+  target: string,
+): Promise<string> {
+  if (process.env.DOSSIER_SIMPLE_PROMPTS === '1') {
+    return numberedBulletChoice(options, target);
+  }
+
+  await drainStdin();
+  return select({
+    message: `Choose a bullet for ${target}`,
+    choices: [
+      ...options.map((option, index) => ({
+        name: option,
+        value: `option-${index}`,
+      })),
+      { name: 'Edit my own', value: 'edit' },
+      { name: 'Use my description as written', value: 'description' },
+    ],
+    pageSize: 10,
+  });
+}
+
+async function numberedBulletChoice(
+  options: string[],
+  target: string,
+): Promise<string> {
+  console.log(
+    `dossier: ${styles.info('[info]')} bullets for ${target}:`,
+  );
+  options.forEach((option, index) => {
+    console.log(`  ${styles.label(String(index + 1))}. ${option}`);
+  });
+  console.log(`  ${styles.label('e')}. Edit my own`);
+  console.log(`  ${styles.label('d')}. Use my description as written`);
+
+  const choice = (
+    await input({
+      message: `Choose a bullet [1-${options.length}, e, d]`,
+      default: '1',
+    })
+  )
+    .trim()
+    .toLowerCase();
+  if (choice === 'e' || choice === 'edit') return 'edit';
+  if (choice === 'd' || choice === 'description') return 'description';
+
+  const index = Number(choice) - 1;
+  return options[index] === undefined ? 'option-0' : `option-${index}`;
+}
+
+/**
+ * Inquirer's prompts own stdin. A long model call can leave buffered keys or a
+ * paused stream behind, which makes the next select echo arrow-key escape
+ * sequences instead of navigating. Drain and yield before handing stdin back.
+ */
+async function drainStdin(): Promise<void> {
+  if (!process.stdin.isTTY) return;
+  try {
+    process.stdin.resume();
+    while (process.stdin.read() !== null) {
+      // Discard keys typed while the model call was running.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  } catch {
+    // Best effort; the prompt will still run.
+  }
+}
+
+function targetChoices(
+  career: Career,
+): Array<{ name: string; value: string }> {
+  const choices = [
+    { name: 'Skills only', value: 'skills' },
+    {
+      name: 'Acknowledge only — already covered, no new bullet',
+      value: 'acknowledged',
+    },
+    { name: 'Summary / framing', value: 'summary' },
+  ];
+  for (const role of career.roles) {
+    choices.push({
+      name: `Role: ${role.company ?? role.id}`,
+      value: `role:${role.id}`,
+    });
+  }
+  for (const project of career.projects) {
+    if (!project.id) continue;
+    choices.push({
+      name: `Project: ${project.name ?? project.id}`,
+      value: `project:${project.id}`,
+    });
+  }
+  return choices;
+}
+
+function targetLabel(target: string, career: Career): string {
+  if (target === 'skills') return 'Skills';
+  if (target === 'summary') return 'Summary';
+  if (target === 'acknowledged') return 'Acknowledged only';
+  if (target.startsWith('role:')) {
+    const id = target.slice('role:'.length);
+    const role = career.roles.find((entry) => entry.id === id);
+    return role ? `Role: ${role.company ?? role.id}` : target;
+  }
+  if (target.startsWith('project:')) {
+    const id = target.slice('project:'.length);
+    const project = career.projects.find((entry) => entry.id === id);
+    return project ? `Project: ${project.name ?? project.id}` : target;
+  }
+  return target;
+}
+
+function shorten(value: string, length = 80): string {
+  const text = value.trim();
+  return text.length > length ? `${text.slice(0, length - 3)}...` : text;
+}
+
+function cleanClaim(value: string): string {
+  let text = value.replace(/\s+[—–-]\s+.*$/, '').trim();
+  text = text.replace(
+    /^(?:experience (?:with|building|in|designing|developing)|familiarity with|strong |track record of|high agency:\s*)/i,
+    '',
+  );
+  text = text.replace(/\s+experience$/i, '').trim();
+  if (!text) return value;
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
+
+function isInteractive(): boolean {
+  return Boolean(process.stdin.isTTY && process.stdout.isTTY);
 }
 
 async function applyFontOverride(

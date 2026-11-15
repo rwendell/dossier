@@ -1,3 +1,5 @@
+import type { ProjectSignals } from './signals.js';
+
 export interface GitHubRepo {
   name: string;
   displayName?: string;
@@ -18,6 +20,7 @@ export interface GitHubRepo {
   included?: boolean;
   reasons?: string[];
   readme?: string;
+  signals?: ProjectSignals;
 }
 
 export interface LocalProject {
@@ -40,6 +43,7 @@ export interface LocalProject {
   pinned?: boolean;
   included?: boolean;
   reasons?: string[];
+  signals?: ProjectSignals;
 }
 
 export interface GitHubData {
@@ -72,4 +76,5 @@ export interface ProjectCandidate {
   localCommits: string[];
   remoteFullName?: string;
   readme: string;
+  signals?: ProjectSignals;
 }

@@ -1,6 +1,5 @@
 import type { CommandModule } from 'yargs';
 import { loadConfig } from '../../config/config.js';
-import { getFontDir } from '../../resume/fonts.js';
 import {
   careerFile,
   configDir,
@@ -16,6 +15,8 @@ import {
   freelanceFile,
   resolveOutputDir,
 } from '../../config/paths.js';
+import { getFontDir } from '../../resume/fonts.js';
+import { styles } from '../../util/style.js';
 
 interface PathsArgs {
   json?: boolean;
@@ -61,8 +62,10 @@ export const pathsCommand: CommandModule<object, PathsArgs> = {
       return;
     }
 
+    console.log(styles.heading('dossier paths'));
+    console.log('');
     for (const [label, value] of Object.entries(paths)) {
-      console.log(`${label.padEnd(12)} ${value}`);
+      console.log(`  ${styles.label(label.padEnd(12))} ${value}`);
     }
   },
 };

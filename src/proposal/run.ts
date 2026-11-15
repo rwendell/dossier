@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { resolve } from 'node:path';
 import clipboard from 'clipboardy';
 import { loadCareer } from '../career/load.js';
+import { attachConfirmedFacts, applyConfirmedTargets } from '../evidence/confirmed.js';
 import { loadConfig } from '../config/config.js';
 import {
   displayPath,
@@ -15,7 +16,7 @@ import {
 import { readJobInput } from '../job/input.js';
 import { saveLastJob } from '../job/last.js';
 import { prepareAgents } from '../llm/agents.js';
-import { LlmError, runAgent } from '../llm/providers.js';
+import { LlmError, runAgentWithSpinner } from '../llm/providers.js';
 import {
   hasProjectCache,
   loadCandidates,
@@ -101,6 +102,8 @@ export async function runProposal(
   }
 
   const { career } = loadCareer();
+  attachConfirmedFacts(career);
+  applyConfirmedTargets(career);
   if (profile) applyProfileToCareer(career, profile);
 
   const settings = buildProposalSettings(
@@ -228,7 +231,7 @@ export async function runProposal(
   prepareAgents();
   let generated;
   try {
-    generated = runAgent({
+    generated = runAgentWithSpinner({
       prompt,
       agent: 'dossier-proposer',
       title: `Proposal: ${slug}`,

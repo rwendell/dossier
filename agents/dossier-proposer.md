@@ -69,6 +69,8 @@ These rules override style:
   separately and put the missing detail in `gaps`; do not assert it.
 - Do not state a total years-of-experience number unless it appears verbatim in
   the sources. Describe the relevant roles and dates instead.
+- `user:` evidence ids are user-confirmed facts. Use them for skills, tools, and
+  summary framing; never for employers, titles, dates, metrics, or scope.
 - Generic statements of interest or enthusiasm do not need evidence and do not
   belong in `claims`.
 
@@ -210,6 +212,6 @@ Return one JSON object and nothing else. No Markdown fences, no commentary.
   evidence uses the candidate's `evidence` value. User-provided hint evidence
   uses `hint`; client context uses `client`; supplied rate/availability defaults
   use `config`. Public profile facts use `profile`; individual profile portfolio
-  items use `profile:portfolio:<slug>`.
+  items use `profile:portfolio:<slug>`. Confirmed facts use `user:<id>`.
 - For local checkouts of upstream projects, use only the listed local commit
   context; do not imply ownership of the upstream project.

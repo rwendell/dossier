@@ -8,6 +8,7 @@ import {
 import { resolve } from 'node:path';
 import clipboard from 'clipboardy';
 import { loadCareer } from '../career/load.js';
+import { attachConfirmedFacts, applyConfirmedTargets } from '../evidence/confirmed.js';
 import { loadConfig } from '../config/config.js';
 import {
   displayPath,
@@ -22,7 +23,7 @@ import { readJobInput } from '../job/input.js';
 import { loadLastJob } from '../job/last.js';
 import type { Job } from '../job/types.js';
 import { prepareAgents } from '../llm/agents.js';
-import { LlmError, runAgent } from '../llm/providers.js';
+import { LlmError, runAgentWithSpinner } from '../llm/providers.js';
 import {
   hasProjectCache,
   loadCandidates,
@@ -78,6 +79,8 @@ export async function runAnswer(options: AnswerRunOptions): Promise<void> {
   }
 
   const { career } = loadCareer();
+  attachConfirmedFacts(career);
+  applyConfirmedTargets(career);
   if (profile) applyProfileToCareer(career, profile);
   if (profile) {
     const mapped = mapProfilePortfolio(profile, career, []);
@@ -157,7 +160,7 @@ export async function runAnswer(options: AnswerRunOptions): Promise<void> {
   prepareAgents();
   let generated;
   try {
-    generated = runAgent({
+    generated = runAgentWithSpinner({
       prompt,
       agent: 'dossier-answerer',
       title: `Answer: ${slug}`,

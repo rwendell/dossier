@@ -1,5 +1,6 @@
 import type { Career } from '../career/schema.js';
 import type { Job } from '../job/types.js';
+import type { ProjectSignals } from '../projects/signals.js';
 import { profileEvidenceText, type UpworkProfile } from '../upwork/profile.js';
 import { extractNumbers, stripTimes } from './numbers.js';
 
@@ -54,6 +55,11 @@ export interface Candidate {
   readme?: string;
   localCommits?: string[];
   fullName?: string;
+  languages?: string[];
+  topics?: string[];
+  url?: string;
+  pinned?: boolean;
+  signals?: ProjectSignals;
 }
 
 export interface VerifySettings {
@@ -148,6 +154,7 @@ export function verifyAnswer({
     ...portfolioEvidence,
   });
   const allowedYears = buildAllowedYears(career);
+  const experienceYears = buildExperienceYears(career);
 
   const answer =
     typeof output.answer === 'string' ? output.answer.trim() : '';
@@ -175,6 +182,7 @@ export function verifyAnswer({
     claims,
     known,
     allowedYears,
+    experienceYears,
     errors,
     warnings,
   });
@@ -245,6 +253,7 @@ export function verifyProposal({
     ...portfolioEvidence,
   });
   const allowedYears = buildAllowedYears(career);
+  const experienceYears = buildExperienceYears(career);
 
   const proposal =
     typeof output.proposal === 'string' ? output.proposal.trim() : '';
@@ -270,7 +279,14 @@ export function verifyProposal({
     warnings.push('samples is not an array');
   }
 
-  verifyClaims({ claims, known, allowedYears, errors, warnings });
+  verifyClaims({
+    claims,
+    known,
+    allowedYears,
+    experienceYears,
+    errors,
+    warnings,
+  });
   verifyEvidence({ evidence, known, errors });
   verifyClaimEvidenceUnion({ claims, evidence, warnings });
 
@@ -405,6 +421,24 @@ export function buildEvidenceMap(
     if (text) map.set(id, String(text));
   }
 
+  for (const fact of career.confirmed) {
+    if (fact.target === 'acknowledged') continue;
+    map.set(
+      `user:${fact.id}`,
+      [fact.text, ...fact.skills].filter(Boolean).join('\n'),
+    );
+  }
+
+  if (career.skillGroups.length > 0) {
+    map.set(
+      'skills',
+      career.skillGroups
+        .flatMap((group) => [group.name, ...group.keywords])
+        .filter(Boolean)
+        .join('\n'),
+    );
+  }
+
   for (const role of career.roles) {
     map.set(
       `role:${role.id}`,
@@ -432,6 +466,7 @@ export function buildEvidenceMap(
       .filter(Boolean)
       .join('\n');
     if (project.id) map.set(`project:${project.id}`, projectText);
+    if (project.name) map.set(project.name, projectText);
     if (project.repo) {
       map.set(`github:${project.repo}`, projectText);
       map.set(
@@ -487,12 +522,14 @@ function verifyClaims({
   claims,
   known,
   allowedYears,
+  experienceYears,
   errors,
   warnings,
 }: {
   claims: Claim[];
   known: Map<string, string>;
   allowedYears: Set<string>;
+  experienceYears: number;
   errors: string[];
   warnings: string[];
 }): void {
@@ -529,6 +566,7 @@ function verifyClaims({
         `claims[${index}]`,
         errors,
         allowedYears,
+        experienceYears,
       );
     }
   });
@@ -588,15 +626,89 @@ export function buildAllowedYears(career: Career): Set<string> {
   return years;
 }
 
+/**
+ * Years of professional experience implied by the role dates, counting
+ * overlapping roles once and rounding to the nearest whole year. Resume
+ * summaries commonly state this duration ("4+ years"), so the number checker
+ * accepts a claim at or below this value even though no single achievement
+ * contains it verbatim.
+ */
+export function buildExperienceYears(
+  career: Career,
+  now = new Date(),
+): number {
+  const intervals: Array<[number, number]> = [];
+  for (const role of career.roles) {
+    const start = parseYearMonth(role.startDate, false);
+    if (start == null) continue;
+    const end =
+      parseYearMonth(role.endDate, true) ??
+      now.getFullYear() * 12 + now.getMonth();
+    if (end < start) continue;
+    intervals.push([start, end]);
+  }
+  if (intervals.length === 0) return 0;
+
+  intervals.sort((a, b) => a[0] - b[0]);
+  let months = 0;
+  let [currentStart, currentEnd] = intervals[0]!;
+  for (const [start, end] of intervals.slice(1)) {
+    if (start <= currentEnd) {
+      currentEnd = Math.max(currentEnd, end);
+      continue;
+    }
+    months += currentEnd - currentStart + 1;
+    currentStart = start;
+    currentEnd = end;
+  }
+  months += currentEnd - currentStart + 1;
+  return Math.round(months / 12);
+}
+
+function parseYearMonth(value: unknown, end: boolean): number | null {
+  const match = String(value ?? '').match(/^(\d{4})(?:-(\d{1,2}))?/);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = match[2] ? Number(match[2]) : end ? 12 : 1;
+  if (!Number.isFinite(year) || month < 1 || month > 12) return null;
+  return year * 12 + (month - 1);
+}
+
+const EXPERIENCE_YEARS_PATTERN =
+  /(?<![\d.])(\d{1,2}(?:\.\d+)?)\+?\s*(?:years?|yrs?)(?:\s+of\s+(?:[\w-]+\s+){0,3}experience)?\b/gi;
+
+/** Remove experience-duration phrases so their numbers are checked once. */
+function stripExperienceYears(value: string): {
+  text: string;
+  claims: number[];
+} {
+  const claims: number[] = [];
+  const text = value.replace(EXPERIENCE_YEARS_PATTERN, (match, years) => {
+    claims.push(Number(years));
+    return ' ';
+  });
+  return { text, claims };
+}
+
 export function checkNumbers(
   output: string,
   sourceText: string,
   path: string,
   errors: string[],
   allowedYears: Set<string>,
+  experienceYears = 0,
 ): void {
+  const stripped = stripExperienceYears(stripTimes(output));
+  for (const claimed of stripped.claims) {
+    if (claimed > experienceYears) {
+      errors.push(
+        `${path} claims ${claimed} years of experience, but the role dates round to ${experienceYears} years`,
+      );
+    }
+  }
+
   const sourceNumbers = new Set(extractNumbers(stripTimes(sourceText)));
-  for (const number of extractNumbers(stripTimes(output))) {
+  for (const number of extractNumbers(stripped.text)) {
     if (allowedYears.has(number)) continue;
     if (!sourceNumbers.has(number)) {
       errors.push(
@@ -732,7 +844,7 @@ function checkInternalIds({
   for (const id of known.keys()) {
     if (
       id.length < 7 ||
-      ['hint', 'client', 'config', 'job', 'education'].includes(id) ||
+      ['hint', 'client', 'config', 'job', 'education', 'skills'].includes(id) ||
       (!id.includes(':') && !id.includes('-'))
     ) {
       continue;

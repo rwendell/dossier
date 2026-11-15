@@ -141,6 +141,10 @@ export function getGithubCacheFile(): string {
   return join(getCacheDir(), 'github.json');
 }
 
+export function getConfirmedFactsFile(): string {
+  return join(getCacheDir(), 'confirmed-facts.json');
+}
+
 export function getLocalProjectsCacheFile(): string {
   return join(getCacheDir(), 'local-projects.json');
 }

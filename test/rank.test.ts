@@ -71,6 +71,16 @@ const github: GitHubData = {
       readme: 'This README mentions TypeScript, React, dashboard, and SQL.',
       included: true,
     },
+    {
+      name: 'java-sql',
+      fullName: 'rwendell/java-sql',
+      source: 'github',
+      evidence: 'github:java-sql',
+      description: 'Java CLI for SQL',
+      languages: ['Java'],
+      readme: 'A small SQL helper.',
+      included: true,
+    },
   ],
 };
 
@@ -137,5 +147,49 @@ describe('project candidate ranking', () => {
     const result = rankProjects(github, local, career, job, 12);
     expect(result.tokens).toContain('businesses');
     expect(result.tokens).not.toContain('businesses.');
+  });
+
+  it('keeps short language keywords like go', () => {
+    const result = rankProjects(
+      github,
+      local,
+      career,
+      { ...job, body: 'Build Go services with Python.' },
+      12,
+    );
+    expect(result.tokens).toContain('go');
+    expect(result.tokens).toContain('python');
+  });
+
+  it('puts manually preferred projects first', () => {
+    const preferred = CareerSchema.parse({
+      projects: career.projects,
+      preferredProjects: ['rwendell/java-sql'],
+    });
+    const result = rankProjects(github, local, preferred, job, 12);
+    expect(result.selected[0]?.evidence).toBe('github:java-sql');
+    expect(result.scored[0]?.preferenceIndex).toBe(0);
+  });
+
+  it('matches preferred projects by evidence id', () => {
+    const preferred = CareerSchema.parse({
+      projects: career.projects,
+      preferredProjects: ['local:sql-tools'],
+    });
+    const result = rankProjects(github, local, preferred, job, 12);
+    expect(result.selected[0]?.evidence).toBe('local:sql-tools');
+  });
+
+  it('keeps preferred projects out when they do not match structurally', () => {
+    const preferred = CareerSchema.parse({
+      projects: career.projects,
+      preferredProjects: ['prose-only'],
+    });
+    const result = rankProjects(github, local, preferred, job, 12);
+    expect(
+      result.selected.some(
+        (candidate) => candidate.evidence === 'github:prose-only',
+      ),
+    ).toBe(false);
   });
 });

@@ -84,8 +84,12 @@ export const scoreCommand: CommandModule<object, ScoreArgs> = {
             ]
               .filter(Boolean)
               .join(' | ');
+      const preference =
+        entry.preferenceIndex == null
+          ? ''
+          : ` [preferred ${entry.preferenceIndex + 1}]`;
       console.log(
-        `${String(entry.score).padStart(3)}  ${evidence}  ${detail}`,
+        `${String(entry.score).padStart(3)}${preference}  ${evidence}  ${detail}`,
       );
     }
     console.log('');

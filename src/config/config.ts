@@ -26,7 +26,6 @@ export const ConfigSchema = z
       .default({ mode: 'auto', dir: '' }),
     theme: z.string().default('jsonresume-theme-straightforward'),
     provider: ProviderSchema.default('auto'),
-    editor: z.string().default(''),
   });
 
 export type Config = z.infer<typeof ConfigSchema>;
@@ -38,26 +37,53 @@ export interface LoadedConfig {
 
 export function loadConfig(): LoadedConfig {
   if (!existsSync(configFile)) {
-    const config = withEnv(ConfigSchema.parse({}));
+    const config = parseConfig({});
     setConfigCacheSelection(config.cache);
     return { config, path: null };
   }
 
   const raw = parseYaml(readFileSync(configFile, 'utf8')) ?? {};
-  const config = withEnv(ConfigSchema.parse(raw));
+  const config = parseConfig(raw);
   setConfigCacheSelection(config.cache);
   return { config, path: configFile };
 }
 
-function withEnv(config: Config): Config {
+/**
+ * Parse a raw config object, applying defaults for omitted or blank settings
+ * before environment overrides. Exported for tests; loadConfig is the CLI path.
+ */
+export function parseConfig(
+  raw: unknown,
+  env: NodeJS.ProcessEnv = process.env,
+): Config {
+  return withEnv(ConfigSchema.parse(withoutNulls(raw ?? {})), env);
+}
+
+function withoutNulls(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutNulls);
+  if (value && typeof value === 'object') {
+    const result: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (entry == null) continue;
+      result[key] = withoutNulls(entry);
+    }
+    return result;
+  }
+  return value;
+}
+
+function withEnv(
+  config: Config,
+  env: NodeJS.ProcessEnv = process.env,
+): Config {
   return {
     ...config,
-    provider: process.env.DOSSIER_PROVIDER
-      ? ProviderSchema.parse(process.env.DOSSIER_PROVIDER)
+    provider: env.DOSSIER_PROVIDER
+      ? ProviderSchema.parse(env.DOSSIER_PROVIDER)
       : config.provider,
     output: {
       ...config.output,
-      dir: process.env.DOSSIER_OUTPUT_DIR ?? config.output.dir,
+      dir: env.DOSSIER_OUTPUT_DIR ?? config.output.dir,
     },
   };
 }
@@ -66,18 +92,17 @@ export function formatConfig(config: Config): string {
   return `# dossier machine configuration
 output:
   # Empty means the current working directory.
-  dir: ""
+  dir: ${JSON.stringify(config.output.dir)}
   # Open the generated PDF when tailoring finishes.
   open: ${config.output.open}
 
 cache:
   # auto | dev | release
-  mode: "${config.cache.mode}"
+  mode: ${JSON.stringify(config.cache.mode)}
   # Optional explicit cache directory; overrides mode.
-  dir: "${config.cache.dir}"
+  dir: ${JSON.stringify(config.cache.dir)}
 
-theme: "${config.theme}"
-provider: "${config.provider}"
-editor: ""
+theme: ${JSON.stringify(config.theme)}
+provider: ${JSON.stringify(config.provider)}
 `;
 }

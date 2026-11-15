@@ -20,6 +20,8 @@ interface TailorArgs {
   noRender?: boolean;
   open?: boolean;
   noOpen?: boolean;
+  noPrompt?: boolean;
+  noPreflight?: boolean;
   debug?: boolean;
 }
 
@@ -52,7 +54,7 @@ export const tailorCommand: CommandModule<object, TailorArgs> = {
       })
       .option('no-profile', {
         type: 'boolean',
-        describe: 'Ignore --profile and use only career.yml',
+        describe: 'Ignore --profile and use only the career fact bank',
         default: false,
       })
       .option('theme', {
@@ -108,6 +110,16 @@ export const tailorCommand: CommandModule<object, TailorArgs> = {
         describe: 'Do not open the rendered PDF',
         default: false,
       })
+      .option('no-prompt', {
+        type: 'boolean',
+        describe: 'Do not show the interactive gap picker',
+        default: false,
+      })
+      .option('no-preflight', {
+        type: 'boolean',
+        describe: 'Skip the pre-generation gap analysis',
+        default: false,
+      })
       .option('debug', {
         type: 'boolean',
         describe: 'Save the prompt and raw OpenCode output',
@@ -133,6 +145,8 @@ export const tailorCommand: CommandModule<object, TailorArgs> = {
       refresh: argv.refresh,
       noRender: argv.noRender,
       open: argv.noOpen ? false : argv.open,
+      prompt: !argv.noPrompt,
+      preflight: !argv.noPreflight,
       debug: argv.debug,
     });
   },

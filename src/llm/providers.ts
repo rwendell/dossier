@@ -4,6 +4,7 @@ import {
   runOpencode,
   type OpencodeStats,
 } from './opencode.js';
+import { createSpinner } from '../util/spinner.js';
 
 export const DEFAULT_OPENCODE_MODEL =
   'opencode/deepseek-v4.1-flash-free#high';
@@ -251,6 +252,33 @@ export function runAgent({
   }
 
   throw new LlmError(attempts, lastRaw);
+}
+
+export function runAgentWithSpinner(options: RunAgentOptions): RunAgentResult {
+  const spinner = createSpinner();
+  const onAttempt = options.onAttempt;
+
+  spinner.start('Calling model...');
+  try {
+    return runAgent({
+      ...options,
+      onAttempt: (event) => {
+        if (event.phase === 'start') {
+          spinner.update(`Calling ${event.label}...`);
+        } else if (event.phase === 'failed') {
+          spinner.stop();
+          onAttempt?.(event);
+          if (event.index + 1 < event.total) {
+            spinner.start('Trying next provider...');
+          }
+          return;
+        }
+        onAttempt?.(event);
+      },
+    });
+  } finally {
+    spinner.stop();
+  }
 }
 
 function normalizeProvider(value: string): ProviderName {
