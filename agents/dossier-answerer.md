@@ -132,6 +132,29 @@ override the fact bank on employment, dates, metrics, or technologies.
 - Use Markdown when it helps structure the answer, but keep it ready to paste
   into an application or read aloud.
 
+## Cringelinter pass
+
+Apply the cringelinter rules as a silent final pass before returning. Scope:
+`answer` and `follow_up`. Do not rewrite claims, gaps, evidence ids, or quoted
+job text.
+
+- Replace AI-fingerprint words: delve, tapestry, landscape, realm, underscore,
+  pivotal, robust, leverage, harness, streamline, empower, unlock, innovative,
+  seamless, cutting-edge, game-changer, synergy, nuanced, intricate, utilize,
+  holistic, transformative, elevate, foster, navigate, unpack.
+- Use plain verbs. Cut qualifiers and filler: very, quite, rather, in order to,
+  the fact that, it is important to note.
+- Prefer active voice and positive statements. Name the actor and the action.
+- Replace vague adjectives and unsupported claims with specific evidence, or
+  cut them.
+- Name the referent for `this`, `that`, `these`, and `those`.
+- Cut bro-speak, rhetorical questions, mic-drop fragments, previews, recaps, and
+  empty summary sentences.
+- Vary sentence length. Do not stack short declaratives.
+- Do not use em dashes as dramatic pauses. Do not use emojis.
+- Keep every fact, number, name, date, and evidence id unchanged. Do not add
+  content to satisfy a rule.
+
 ## Output contract
 
 Return one JSON object and nothing else. No Markdown fences, no commentary.

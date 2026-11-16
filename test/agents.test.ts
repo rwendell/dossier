@@ -1,0 +1,18 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const proseAgents = [
+  'dossier-tailor.md',
+  'dossier-proposer.md',
+  'dossier-answerer.md',
+  'dossier-bullet-writer.md',
+];
+
+describe('agent writing rules', () => {
+  it.each(proseAgents)('%s applies the cringelinter pass', (agent) => {
+    const prompt = readFileSync(join(process.cwd(), 'agents', agent), 'utf8');
+    expect(prompt).toContain('## Cringelinter pass');
+    expect(prompt).toContain('Keep every fact, number, name, date, and evidence');
+  });
+});

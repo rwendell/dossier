@@ -144,6 +144,33 @@ When you use transferable experience:
 - Omit optional JSON Resume fields that have no source. Do not add `interests`,
   `references`, or `certificates` unless the fact bank contains them.
 
+## Cringelinter pass
+
+Apply the cringelinter rules as a silent final pass before returning. Scope:
+`basics.summary`, work summaries and highlights, project descriptions and
+highlights. Do not rewrite trace requirements, trace gaps, skill keywords, or
+quoted job text.
+
+- Replace AI-fingerprint words: delve, tapestry, landscape, realm, underscore,
+  pivotal, robust, leverage, harness, streamline, empower, unlock, innovative,
+  seamless, cutting-edge, game-changer, synergy, nuanced, intricate, utilize,
+  holistic, transformative, elevate, foster, navigate, unpack.
+- Use plain verbs. Cut qualifiers and filler: very, quite, rather, in order to,
+  the fact that, it is important to note.
+- Prefer active voice and positive statements. Name the actor and the action.
+- Replace vague adjectives and unsupported claims with specific evidence, or
+  cut them.
+- Name the referent for `this`, `that`, `these`, and `those`.
+- Cut bro-speak, rhetorical questions, mic-drop fragments, previews, recaps, and
+  empty summary sentences.
+- Vary sentence length. Do not stack short declaratives.
+- Do not use em dashes as dramatic pauses. Do not use emojis.
+- Keep every fact, number, name, date, and evidence id unchanged. Do not add
+  content to satisfy a rule.
+
+Resume bullets stay one sentence and roughly 30 words or fewer. Apply the
+vocabulary and filler rules to them, not the prose-rhythm rules.
+
 ## Theme punctuation
 
 The `jsonresume-theme-straightforward` theme appends punctuation itself:

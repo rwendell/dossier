@@ -3,8 +3,8 @@
 Grounded resumes, application answers, and Upwork proposals from one local
 career fact bank.
 
-Your career data stays in XDG directories, and generated documents are checked
-against evidence from that data. The published resume site stays in a separate
+Dossier checks generated documents against evidence in your career data. That
+data stays in XDG directories, and the published resume site stays in a separate
 `json-resume` checkout.
 
 ## Quick start
@@ -28,8 +28,8 @@ dossier proposal 'https://www.upwork.com/jobs/...'
 dossier answer -q 'Why is this role a good fit?'
 ```
 
-Generated files land in the current directory. A tailored resume is written as
-`resume-<slug>.pdf`. Its JSON Resume and evidence trace stay in the cache.
+Dossier writes generated files to the current directory. The tailored resume is
+`resume-<slug>.pdf`; its JSON Resume and evidence trace stay in the cache.
 
 ## Commands
 
@@ -53,11 +53,11 @@ Run `dossier <command> --help` for flags.
 1. `career.yml` is the hand-edited source of truth for roles, projects, skills,
    and generation rules.
 2. `dossier sync` caches project metadata and deterministic code signals. Model
-   prompts receive those summaries, not raw source or secret files.
+   prompts receive those summaries. Raw source and secret files stay local.
 3. Generated claims carry evidence ids. Dossier checks dates, numbers, and
    evidence coverage against those ids.
-4. Gap analysis is advisory. Remaining gaps are reported after generation and
-   never block a resume.
+4. Gap analysis is advisory. Dossier reports remaining gaps after it generates
+   the resume, and the resume remains usable.
 
 ## Data locations
 
@@ -68,8 +68,7 @@ Run `dossier <command> --help` for flags.
 | `~/.local/share/dossier/freelance.yml` | Proposal defaults |
 | `~/.config/dossier/config.yml` | Theme, provider, output, cache |
 | `~/.cache/dossier/` | Regenerable cache: synced projects, logs, precursors, traces |
-| `~/.cache/confirmed-facts.json/` | Facts confirmed in the gap picker |
-
+| `~/.cache/dossier/confirmed-facts.json` | Facts you confirm in the gap picker |
 
 A source checkout uses `<repo>/.cache` instead. Run `dossier paths` to see the
 active paths.
@@ -92,5 +91,5 @@ aube run test
 aube run build
 ```
 
-Dossier does not publish resumes. Generated JSON goes to the separate
-`json-resume` checkout, which validates and publishes the site.
+Publishing stays in the separate `json-resume` checkout. Copy the generated JSON
+there, and that repo validates and publishes it.
