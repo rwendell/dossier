@@ -156,8 +156,8 @@ dossier verify acme-engineer
 excluded skills, and the PDF page count. It finds the cached JSON Resume and
 trace for a PDF or slug, so a PDF alone is enough.
 
-It also warns when multiple highlights start with the same verb. Vary the first
-word across work and project bullets.
+It also warns when multiple highlights start with the same verb or when a verb
+family such as build, built, and building repeats across the resume prose.
 
 Numbers must appear in the cited evidence. Total years of experience are the
 exception: they are derived from role dates and rounded to the nearest whole

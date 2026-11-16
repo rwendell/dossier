@@ -33,6 +33,9 @@ options for each item.
 - Each option for the same item must start with a different verb. Across all
   items, do not reuse a verb that is already used.
 - Do not start with "Built" more than once.
+- Do not repeat a verb family across options. If you use "build", do not also
+  use "built", "building", "builds", or "builder". Use a different verb or a
+  noun phrase.
 - Choose verbs that match the action: Led, Delivered, Architected, Designed,
   Implemented, Automated, Optimized, Consolidated, Resolved, Orchestrated,
   Published, Recorded, Defined, Launched, Created, Developed, Reduced, Improved,

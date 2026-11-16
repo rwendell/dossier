@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { findRepeatedOpeningVerbs } from '../src/resume/repetition.js';
+import {
+  findRepeatedOpeningVerbs,
+  findRepeatedVerbFamilies,
+} from '../src/resume/repetition.js';
 import type { Resume } from '../src/resume/types.js';
 
 describe('findRepeatedOpeningVerbs', () => {
@@ -29,5 +32,45 @@ describe('findRepeatedOpeningVerbs', () => {
     };
 
     expect(findRepeatedOpeningVerbs(resume)).toEqual([]);
+  });
+});
+
+describe('findRepeatedVerbFamilies', () => {
+  it('counts inflected forms across summary, work, and projects', () => {
+    const resume: Resume = {
+      basics: {
+        label: 'Software Engineer',
+        summary: 'Software engineer with 5 years building enterprise systems.',
+      },
+      work: [{ highlights: ['Built a multi-user application.'] }],
+      projects: [
+        {
+          description: 'A Nix-built USB image.',
+          highlights: ['Engineered the boot flow.'],
+        },
+      ],
+    };
+
+    expect(findRepeatedVerbFamilies(resume)).toEqual([
+      { family: 'build', count: 3 },
+    ]);
+  });
+
+  it('accepts different verb families', () => {
+    const resume: Resume = {
+      basics: {
+        label: 'Software Engineer',
+        summary: 'Software engineer with 5 years shipping systems.',
+      },
+      work: [{ highlights: ['Led a multi-user application.'] }],
+      projects: [
+        {
+          description: 'A Nix-packaged USB image.',
+          highlights: ['Engineered the boot flow.'],
+        },
+      ],
+    };
+
+    expect(findRepeatedVerbFamilies(resume)).toEqual([]);
   });
 });

@@ -21,6 +21,7 @@ describe('agent writing rules', () => {
     (agent) => {
       const prompt = readFileSync(join(process.cwd(), 'agents', agent), 'utf8');
       expect(prompt).toContain('different verb');
+      expect(prompt).toContain('verb family');
     },
   );
 });

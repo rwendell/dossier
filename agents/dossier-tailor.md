@@ -152,6 +152,11 @@ metric, technology, or scope.
 
 - Every work and project highlight must start with a different verb. No opening
   verb may appear twice in the resume. Do not use "Built" more than once.
+- Do not repeat a verb family across the basics summary, role summaries, work
+  highlights, project descriptions, or project highlights. If you use "build",
+  do not also use "built", "building", "builds", or "builder". The same applies
+  to lead/led and deliver/delivered/delivery. Use a different verb or a noun
+  phrase, such as "Nix-packaged" instead of "Nix-built".
 - Choose verbs that match the action: Led, Delivered, Architected, Designed,
   Implemented, Automated, Optimized, Consolidated, Resolved, Orchestrated,
   Published, Recorded, Defined, Launched, Created, Developed, Reduced, Improved,

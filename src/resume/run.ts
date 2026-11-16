@@ -325,6 +325,7 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
     trace: draft.trace,
     career,
     candidates,
+    checkStyle: false,
   });
   if (initialVerification.errors.length > 0) {
     const logPath = writeRunLog(

@@ -250,6 +250,30 @@ describe('tailored resume verification', () => {
     expect(result.errors).toEqual([]);
   });
 
+  it('warns about repeated verb families on the final pass', async () => {
+    const result = await verifyTailoredResume({
+      resume,
+      trace,
+      career,
+    });
+    expect(result.warnings).toContain(
+      'repeated verb family "build" appears 3 times; use a different verb or wording',
+    );
+  });
+
+  it('can skip style warnings on the first draft pass', async () => {
+    const result = await verifyTailoredResume({
+      resume,
+      trace,
+      career,
+      checkStyle: false,
+    });
+    expect(result.errors).toEqual([]);
+    expect(
+      result.warnings.some((warning) => warning.includes('repeated verb family')),
+    ).toBe(false);
+  });
+
   it('rejects a company that is not in the fact bank', async () => {
     const result = await verifyTailoredResume({
       resume: {
