@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "skills": {
+    "cringelinter": {
+      "source": "jbdamask/john-claude-skills",
+      "sourceType": "github",
+      "skillPath": "plugins/john-skills/skills/cringelinter/SKILL.md",
+      "computedHash": "e3ffc67dec2da25843f4b17a3dc94fa5c6e8e3c3f0f1e187559df6ba1dd7411b"
+    }
+  }
+}
