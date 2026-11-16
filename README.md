@@ -28,8 +28,10 @@ dossier proposal 'https://www.upwork.com/jobs/...'
 dossier answer -q 'Why is this role a good fit?'
 ```
 
-Dossier writes generated files to the current directory. The tailored resume is
-`resume-<slug>.pdf`; its JSON Resume and evidence trace stay in the cache.
+Dossier writes generated files to the current directory. A job-tailored resume
+is `resume-<slug>.pdf`. A generic resume is `FirstNameLastName-Resume.pdf`, such
+as `RyanWendell-Resume.pdf`; its JSON Resume and evidence trace stay in the
+cache.
 
 ## Commands
 

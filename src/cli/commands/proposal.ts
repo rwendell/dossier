@@ -26,6 +26,12 @@ interface ProposalArgs {
   refresh?: boolean;
   noSync?: boolean;
   noCopy?: boolean;
+  noPrompt?: boolean;
+  noPreflight?: boolean;
+  editQuestions?: boolean;
+  noEditQuestions?: boolean;
+  open?: boolean;
+  noOpen?: boolean;
   debug?: boolean;
 }
 
@@ -67,7 +73,16 @@ export const proposalCommand: CommandModule<object, ProposalArgs> = {
       })
       .option('questions', {
         type: 'string',
-        describe: 'File with one screening question per line',
+        describe: 'File with application questions, or - for stdin',
+      })
+      .option('edit-questions', {
+        type: 'boolean',
+        describe: 'Open $EDITOR for questions (default when none are supplied)',
+      })
+      .option('no-edit-questions', {
+        type: 'boolean',
+        describe: 'Do not open the editor when no questions are supplied',
+        default: false,
       })
       .option('hint', {
         alias: 'H',
@@ -141,6 +156,26 @@ export const proposalCommand: CommandModule<object, ProposalArgs> = {
         describe: 'Do not copy the proposal to the clipboard',
         default: false,
       })
+      .option('no-prompt', {
+        type: 'boolean',
+        describe: 'Do not show the interactive gap picker',
+        default: false,
+      })
+      .option('no-preflight', {
+        type: 'boolean',
+        describe: 'Skip the pre-generation gap analysis',
+        default: false,
+      })
+      .option('open', {
+        type: 'boolean',
+        describe: 'Open the proposal Markdown when finished',
+        default: true,
+      })
+      .option('no-open', {
+        type: 'boolean',
+        describe: 'Do not open the proposal Markdown',
+        default: false,
+      })
       .option('debug', {
         type: 'boolean',
         describe: 'Save the prompt and raw OpenCode output',
@@ -173,6 +208,14 @@ export const proposalCommand: CommandModule<object, ProposalArgs> = {
       refresh: argv.refresh,
       noSync: argv.noSync,
       noCopy: argv.noCopy,
+      prompt: !argv.noPrompt,
+      preflight: !argv.noPreflight,
+      editQuestions: argv.noEditQuestions
+        ? false
+        : argv.editQuestions === true
+          ? true
+          : undefined,
+      open: argv.noOpen ? false : argv.open,
       debug: argv.debug,
     });
   },

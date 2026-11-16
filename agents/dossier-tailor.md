@@ -134,11 +134,19 @@ When you use transferable experience:
   prefer higher-ranked projects among those that support the job, but never
   include an irrelevant project just because it is ranked. For a project entry,
   use the candidate's repository URL, not its homepage.
-- Use 3 skill groups with 6-8 keywords each. Keywords must come from the fact
-  bank's `skillGroups`, achievement/project skills, cited GitHub repositories,
-  or the fact bank's `transferable` terms when their source evidence is cited,
-  and must never come from `skillExclude`. Prefer concrete languages, tools,
-  platforms, and named practices.
+- Use 3 skill groups with up to 6-8 concrete keywords each, but never pad a
+  group with generic terms. Use only the fact bank's `skillGroups` group names
+  and keywords, plus confirmed `target: skills` facts. Do not add project
+  languages or transferable terms to the skills section.
+- A useful keyword names a specific technology, tool, platform, protocol, or
+  named practice: TypeScript, Apache Kafka, Snowflake, OAuth, Cypress, CI/CD,
+  Test-Driven Development. Do not use capability categories or quality nouns
+  such as Observability, Automation, Testing, Documentation, Troubleshooting,
+  Collaboration, Delivery, or Developer Tools; put those in bullets.
+- Do not invent combined names such as "AI & Systems" or merge unrelated groups
+  to fit the limit. Choose three existing groups instead.
+- Do not list physical interfaces or hardware form factors such as USB, HDMI, or
+  SATA as skills; put them in project bullets.
 - Set `basics.label` to the target job title from `<application>`. Do not inflate
   seniority beyond the title supplied.
 - Omit optional JSON Resume fields that have no source. Do not add `interests`,

@@ -56,6 +56,15 @@ details, and location come from `career.yml` and `career.private.yml`. Pass
 `--profile <url>` only when you explicitly want to enrich basics from a public
 profile.
 
+## Skills
+
+The skills section is a curated subset of `skillGroups` in `career.yml`. A
+keyword must name a specific technology, tool, platform, protocol, or named
+practice. Capability categories and quality nouns such as Observability,
+Automation, Testing, Documentation, Collaboration, Delivery, and Developer Tools
+are filtered out, as are hardware interfaces such as USB. Those terms can still
+appear in bullets.
+
 ## Gap resolution
 
 Before generating a resume, an interactive `tailor` run analyzes the job against
@@ -169,7 +178,8 @@ remaining gaps is still usable.
 ## Outputs
 
 ```text
-./resume-<slug>.pdf
+./resume-<slug>.pdf          # job-tailored
+./FirstNameLastName-Resume.pdf  # generic, e.g. RyanWendell-Resume.pdf
 ```
 
 The JSON Resume and evidence trace are precursors, not deliverables:

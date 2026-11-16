@@ -3,6 +3,7 @@ import type { Job } from '../job/types.js';
 import type { ProjectSignals } from '../projects/signals.js';
 import { profileEvidenceText, type UpworkProfile } from '../upwork/profile.js';
 import { extractNumbers, stripTimes } from './numbers.js';
+import { findTextStyleWarnings } from '../text/style.js';
 
 export interface Claim {
   claim: string;
@@ -162,6 +163,8 @@ export function verifyAnswer({
   const evidence = Array.isArray(output.evidence) ? output.evidence : [];
   const gaps = Array.isArray(output.gaps) ? output.gaps : [];
 
+  warnings.push(...findTextStyleWarnings(answer, 'answer'));
+
   if (!answer) errors.push('answer is missing or empty');
   if (!Array.isArray(output.claims)) errors.push('claims is missing');
   if (!Array.isArray(output.evidence)) errors.push('evidence is missing');
@@ -264,6 +267,16 @@ export function verifyProposal({
     ? output.screening_answers
     : [];
   const samples = Array.isArray(output.samples) ? output.samples : [];
+
+  warnings.push(...findTextStyleWarnings(proposal, 'proposal'));
+  for (const answer of answers) {
+    warnings.push(
+      ...findTextStyleWarnings(answer.answer ?? '', 'screening answer'),
+    );
+  }
+  for (const sample of samples) {
+    warnings.push(...findTextStyleWarnings(sample.why ?? '', 'sample note'));
+  }
 
   if (!proposal) errors.push('proposal is missing or empty');
   if (!Array.isArray(output.claims)) errors.push('claims is missing');

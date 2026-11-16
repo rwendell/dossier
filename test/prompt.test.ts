@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CareerSchema } from '../src/career/schema.js';
 import type { Job } from '../src/job/types.js';
 import { buildProposalPrompt } from '../src/proposal/prompt.js';
+import { buildAnswerPrompt } from '../src/answer/prompt.js';
 import {
   buildBulletPrompt,
   buildGapPrompt,
@@ -38,6 +39,56 @@ const settings = buildProposalSettings(
   null,
 );
 
+const careerWithFacts = CareerSchema.parse({
+  ...career,
+  confirmed: [
+    {
+      id: 'python',
+      text: 'Python',
+      skills: ['python'],
+      target: 'skills',
+    },
+    {
+      id: 'merged',
+      text: 'Merged fact',
+      merged: true,
+      skills: [],
+      target: 'skills',
+    },
+    {
+      id: 'acknowledged',
+      text: 'Acknowledged fact',
+      target: 'acknowledged',
+      skills: [],
+    },
+  ],
+  preferredProjects: ['dossier'],
+  transferable: [{ evidence: 'example-delivery', terms: ['API Design'] }],
+});
+
+const candidate = {
+  name: 'dossier',
+  evidence: 'github:dossier',
+  signals: {
+    fileCount: 12,
+    languages: { TypeScript: 8 },
+    manifests: ['package.json'],
+    dependencies: ['yargs'],
+    scripts: ['build'],
+    bins: ['dossier'],
+    published: true,
+    signals: {
+      aiAgents: [],
+      llm: [],
+      api: [],
+      browserAutomation: [],
+      testing: [],
+      data: [],
+      cli: ['dossier'],
+    },
+  },
+};
+
 describe('proposal prompt', () => {
   it('includes a tailored resume and trace when present', () => {
     const prompt = buildProposalPrompt({
@@ -73,6 +124,48 @@ describe('proposal prompt', () => {
     });
     expect(prompt).not.toContain('</tailored_resume>');
     expect(prompt).not.toContain('</resume_trace>');
+  });
+
+  it('includes confirmed facts, code signals, and project preferences', () => {
+    const prompt = buildProposalPrompt({
+      career: careerWithFacts,
+      job,
+      slug: 'acme-engineer',
+      candidates: [candidate],
+      profile: null,
+      client: '',
+      hint: '',
+      settings,
+      questions: [],
+      requiredOpening: '',
+    });
+    expect(prompt).toContain('<confirmed_facts>');
+    expect(prompt).toContain('user:');
+    expect(prompt).toContain('<code_signals>');
+    expect(prompt).toContain('<project_preferences>');
+    expect(prompt).not.toContain('Merged fact');
+    expect(prompt).not.toContain('Acknowledged fact');
+  });
+});
+
+describe('answer prompt', () => {
+  it('includes confirmed facts, code signals, and project preferences', () => {
+    const prompt = buildAnswerPrompt({
+      career: careerWithFacts,
+      job,
+      slug: 'acme-engineer',
+      question: 'Why is this role a good fit?',
+      hint: '',
+      client: '',
+      profile: null,
+      candidates: [candidate],
+    });
+    expect(prompt).toContain('<confirmed_facts>');
+    expect(prompt).toContain('user:');
+    expect(prompt).toContain('<code_signals>');
+    expect(prompt).toContain('<project_preferences>');
+    expect(prompt).not.toContain('Merged fact');
+    expect(prompt).not.toContain('Acknowledged fact');
   });
 });
 

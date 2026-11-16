@@ -20,6 +20,10 @@ interface AnswerArgs {
   timeout?: number;
   refresh?: boolean;
   noCopy?: boolean;
+  noPrompt?: boolean;
+  noPreflight?: boolean;
+  open?: boolean;
+  noOpen?: boolean;
   debug?: boolean;
 }
 
@@ -99,6 +103,26 @@ export const answerCommand: CommandModule<object, AnswerArgs> = {
         describe: 'Do not copy the answer to the clipboard',
         default: false,
       })
+      .option('no-prompt', {
+        type: 'boolean',
+        describe: 'Do not show the interactive gap picker',
+        default: false,
+      })
+      .option('no-preflight', {
+        type: 'boolean',
+        describe: 'Skip the pre-generation gap analysis',
+        default: false,
+      })
+      .option('open', {
+        type: 'boolean',
+        describe: 'Open the answer Markdown when finished',
+        default: true,
+      })
+      .option('no-open', {
+        type: 'boolean',
+        describe: 'Do not open the answer Markdown',
+        default: false,
+      })
       .option('debug', {
         type: 'boolean',
         describe: 'Save the prompt and raw OpenCode output',
@@ -133,6 +157,9 @@ export const answerCommand: CommandModule<object, AnswerArgs> = {
         argv.timeout != null ? Number(argv.timeout) * 1000 : undefined,
       refresh: argv.refresh,
       noCopy: argv.noCopy,
+      prompt: !argv.noPrompt,
+      preflight: !argv.noPreflight,
+      open: argv.noOpen ? false : argv.open,
       debug: argv.debug,
     });
   },

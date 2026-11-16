@@ -2,6 +2,11 @@ import { stringify as stringifyYaml } from 'yaml';
 import type { Career } from '../career/schema.js';
 import type { Candidate } from '../evidence/verify.js';
 import type { Job } from '../job/types.js';
+import {
+  activeConfirmedFacts,
+  codeSignalsSections,
+  promptCareer,
+} from '../prompt/shared.js';
 
 export interface TailorPromptInput {
   career: Career;
@@ -45,9 +50,7 @@ export function buildTailorPrompt({
     '</career>',
   );
 
-  const confirmedFacts = (career.confirmed ?? []).filter(
-    (fact) => fact.text && !fact.merged && fact.target !== 'acknowledged',
-  );
+  const confirmedFacts = activeConfirmedFacts(career);
   if (confirmedFacts.length > 0) {
     sections.push(
       '',
@@ -138,9 +141,7 @@ export function buildGapPrompt({
     '</career>',
   );
 
-  const confirmedFacts = (career.confirmed ?? []).filter(
-    (fact) => fact.text && !fact.merged && fact.target !== 'acknowledged',
-  );
+  const confirmedFacts = activeConfirmedFacts(career);
   if (confirmedFacts.length > 0) {
     sections.push(
       '',
@@ -249,34 +250,6 @@ export function buildGapPrompt({
   );
 
   return sections.join('\n');
-}
-
-function promptCareer(career: Career): Career {
-  return {
-    ...career,
-    confirmed: career.confirmed.filter(
-      (fact) => !fact.merged && fact.target !== 'acknowledged',
-    ),
-  };
-}
-
-function codeSignalsSections(candidates: Candidate[]): string[] {
-  const entries = candidates
-    .filter((candidate) => candidate.signals)
-    .map((candidate) => ({
-      evidence: candidate.evidence,
-      name: candidate.displayName ?? candidate.name,
-      languages: candidate.signals?.languages,
-      manifests: candidate.signals?.manifests,
-      dependencies: candidate.signals?.dependencies.slice(0, 20),
-      scripts: candidate.signals?.scripts,
-      bins: candidate.signals?.bins,
-      published: candidate.signals?.published,
-      signals: candidate.signals?.signals,
-    }));
-  return entries.length > 0
-    ? ['', '<code_signals>', stringifyYaml(entries).trim(), '</code_signals>']
-    : [];
 }
 
 export interface BulletItem {

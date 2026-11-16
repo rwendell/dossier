@@ -19,7 +19,9 @@ Important flags:
 | `--out <dir>` | Output directory (default: current directory) |
 | `--name <suffix>` | Add a suffix to the filename |
 | `-q, --question <text\|file>` | Screening question; repeatable |
-| `--questions <file>` | One question per line |
+| `--questions <file\|->` | Application questions from a file or stdin |
+| `--edit-questions` | Force the question editor |
+| `--no-edit-questions` | Do not open the editor when no questions are supplied |
 | `-H, --hint <text>` | Positioning or tone guidance; repeatable |
 | `--rate <number>` | Hourly rate or fixed bid |
 | `--rate-type <hourly\|fixed>` | Rate type |
@@ -30,7 +32,65 @@ Important flags:
 | `--no-profile` | Ignore `profile.url` from `freelance.yml` |
 | `--refresh` | Refresh the cached public profile |
 | `--no-copy` | Do not copy the proposal to the clipboard |
+| `--no-prompt` | Skip the interactive gap picker |
+| `--no-preflight` | Skip the pre-generation gap analysis |
+| `--no-open` | Do not open the proposal Markdown |
 | `--debug` | Save the prompt and raw model output |
+
+## Gap preflight
+
+Before generating a proposal, an interactive run analyzes the job against the
+fact bank. Selected gaps can be saved as confirmed facts for skills, summary,
+a role, or a project, or marked acknowledged. Confirmed facts are stored in
+`<cache>/confirmed-facts.json` and applied to the current run.
+
+Use `--no-preflight` to skip the analysis or `--no-prompt` to skip only the
+picker. The same flow runs before `dossier answer`.
+
+## Application questions
+
+Upwork application pages need your authenticated session, so dossier does not
+fetch the question boxes from the apply URL. Paste them into the proposal run:
+
+```bash
+dossier proposal job.md --questions application.md
+dossier proposal job.md --questions -
+```
+
+With `--questions -`, paste the boxes and press Ctrl-D. The parser accepts one
+question per line, blank-line-separated blocks, Markdown headings, and numbered
+or bulleted lists. `-q` accepts the same text or a file and can be repeated.
+
+In an interactive terminal, omitting `-q` and `--questions` opens `$EDITOR`,
+like `git commit` without `-m`:
+
+```bash
+dossier proposal job.md
+```
+
+The editor file is `<cache>/questions/<slug>.md`. Previous questions stay in the
+file, so new ones can be appended on new lines. Lines starting with `#` are
+comments and ignored. Use `--no-edit-questions` to skip the editor, or
+`--edit-questions` to force it when inline questions are also supplied.
+
+`-q` stays the inline path, like `git commit -m`. It accepts one shell argument,
+so newlines work when quoted, and it can be repeated:
+
+```bash
+dossier proposal job.md -q 'Which AI tools do you use?'
+dossier proposal job.md -q $'Question one?\nQuestion two?'
+dossier proposal job.md -q 'Question one?' -q 'Question two?'
+```
+
+No commas are needed. `--questions -` reads stdin directly, and
+`--questions <file>` reads a file.
+
+The questions are passed to the proposal agent as `<screening_questions>`, and
+the answers are written to `screening_answers` in the order supplied.
+
+The bid rate, availability, and timezone come from your profile, `freelance.yml`,
+and CLI flags. The optional rate-increase schedule is a form setting, not part
+of the proposal text; leave it blank in Upwork unless you want to offer one.
 
 ## Freelance defaults
 
@@ -75,7 +135,7 @@ rate, skills, and portfolio defaults when `profile.url` is set.
 The Markdown is paste-ready. The JSON holds the job, profile, answers, claims,
 evidence, gaps, and fit. Use `--out` to write elsewhere and `--name` to keep
 variants. The proposal is copied to the clipboard by default; `--no-copy`
-disables that.
+disables that. The Markdown opens automatically unless you pass `--no-open`.
 
 ## Questions and hints
 
@@ -101,7 +161,8 @@ that is a URL or an existing file is treated as the job source, so a question is
 required then.
 
 Answers are written to `./answer-<slug>.<question>.md` and `.json`, and copied
-to the clipboard by default. `--no-copy` disables that.
+to the clipboard by default. `--no-copy` disables that. The Markdown opens
+automatically unless you pass `--no-open`.
 
 ## Reuse of a tailored resume
 

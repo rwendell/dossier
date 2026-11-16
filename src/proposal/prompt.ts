@@ -4,6 +4,11 @@ import type { Job } from '../job/types.js';
 import type { Candidate } from '../evidence/verify.js';
 import type { UpworkProfile } from '../upwork/profile.js';
 import type { ProposalSettings } from '../upwork/settings.js';
+import {
+  activeConfirmedFacts,
+  codeSignalsSections,
+  promptCareer,
+} from '../prompt/shared.js';
 
 export interface ProposalPromptInput {
   career: Career;
@@ -82,12 +87,24 @@ export function buildProposalPrompt({
     sections.push('', '<hint>', hint, '</hint>');
   }
 
+  const confirmedFacts = activeConfirmedFacts(career);
+  const preferredProjects = (career.preferredProjects ?? []).filter(Boolean);
+
   sections.push(
     '',
     '<career>',
-    stringifyYaml(career).trim(),
+    stringifyYaml(promptCareer(career)).trim(),
     '</career>',
   );
+
+  if (confirmedFacts.length > 0) {
+    sections.push(
+      '',
+      '<confirmed_facts>',
+      stringifyYaml(confirmedFacts).trim(),
+      '</confirmed_facts>',
+    );
+  }
 
   if (resume) {
     sections.push(
@@ -111,8 +128,19 @@ export function buildProposalPrompt({
     '<project_candidates>',
     JSON.stringify(candidates, null, 2),
     '</project_candidates>',
-    '',
-    'Project entries may come from personal GitHub, organizations, or local ~/projects repositories. Cite the entry\'s `evidence` value.',
+  );
+  sections.push(...codeSignalsSections(candidates));
+
+  if (preferredProjects.length > 0) {
+    sections.push(
+      '',
+      '<project_preferences>',
+      stringifyYaml(preferredProjects).trim(),
+      '</project_preferences>',
+    );
+  }
+
+  sections.push(
     '',
     '<upwork_defaults>',
     stringifyYaml({
@@ -148,6 +176,17 @@ export function buildProposalPrompt({
     'Write a proposal that is ready to paste into Upwork. Follow the job description\'s application instructions exactly, including any required opening word or phrase and any questions the client asks in the description.',
     'When a `<tailored_resume>` is present, use it as the primary framing and keep the proposal consistent with it.',
     '<upwork_profile> is the public Upwork profile. Use it for identity, location, skills, and portfolio context; the career fact bank takes precedence for employment, dates, metrics, and achievements. When `<upwork_defaults>` rate or availability differs from the profile, use `<upwork_defaults>`.',
+    'Project entries may come from personal GitHub, organizations, or local ~/projects repositories. Cite the entry\'s `evidence` value.',
+    '`<code_signals>` are deterministic facts from project manifests and source files. Use them for hard-fact skills such as languages, APIs, agent/LLM work, browser automation, testing, and CLI tooling, and cite the project evidence id.',
+    confirmedFacts.length > 0
+      ? '`<confirmed_facts>` are self-confirmed by the candidate. Cite them as `user:<id>` in `claims`. Use them for skills, tools, and framing; never use them to invent employers, titles, dates, metrics, or scope. If one covers a requirement, mention it and cite it; do not list it as a gap.'
+      : '',
+    preferredProjects.length > 0
+      ? '`<project_preferences>` is the candidate\'s explicit project ranking. Prefer higher-ranked projects when they support the job, but never force an irrelevant one.'
+      : '',
+    career.transferable.length > 0
+      ? '`<career>.transferable` maps evidence ids to candidate-confirmed adjacent terms. Use those terms only when the cited evidence supports them, and cite the evidence id.'
+      : '',
     questions.length > 0
       ? 'Answer every supplied screening question separately in `screening_answers`, in the same order.'
       : 'If the job description contains explicit screening questions, include them in `screening_answers`.',

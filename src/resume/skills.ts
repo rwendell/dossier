@@ -53,11 +53,7 @@ export function ensureConfirmedSkills(
   for (const fact of facts) {
     for (const skill of fact.skills) {
       const normalized = normalizeSkill(skill);
-      if (
-        !normalized ||
-        excluded.has(normalized) ||
-        GENERIC_SKILL_WORDS.has(normalized)
-      ) {
+      if (!normalized || excluded.has(normalized)) {
         continue;
       }
       if (hasKeyword(groups, normalized)) continue;
@@ -90,7 +86,10 @@ export function findExcludedSkills(
 }
 
 export function excludedSkillSet(career: Career): Set<string> {
-  return new Set(career.skillExclude.map((skill) => normalizeSkill(skill)));
+  return new Set([
+    ...GENERIC_SKILL_TERMS,
+    ...career.skillExclude.map((skill) => normalizeSkill(skill)),
+  ]);
 }
 
 export function normalizeSkill(value: unknown): string {
@@ -185,7 +184,7 @@ const TOOL_WORDS = [
   'terraform',
 ];
 
-const GENERIC_SKILL_WORDS = new Set([
+const GENERIC_SKILL_TERMS = new Set([
   'between',
   'multiple',
   'systems',
@@ -196,6 +195,42 @@ const GENERIC_SKILL_WORDS = new Set([
   'designing',
   'developing',
   'applications',
+  'observability',
+  'automation',
+  'monitoring',
+  'testing',
+  'deployment',
+  'documentation',
+  'troubleshooting',
+  'collaboration',
+  'communication',
+  'delivery',
+  'support',
+  'requirements gathering',
+  'stakeholder collaboration',
+  'cross functional collaboration',
+  'client delivery',
+  'data pipelines',
+  'data transformation',
+  'developer tools',
+  'usb',
+  'hdmi',
+  'sata',
+  'problem solving',
+  'leadership',
+  'ownership',
+  'adaptability',
+  'quality',
+  'scalability',
+  'reliability',
+  'performance',
+  'security',
+  'frontend',
+  'front end',
+  'backend',
+  'back end',
+  'full stack',
+  'fullstack',
 ]);
 
 const ACRONYMS = new Set([

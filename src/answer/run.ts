@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import clipboard from 'clipboardy';
 import { loadCareer } from '../career/load.js';
 import { attachConfirmedFacts, applyConfirmedTargets } from '../evidence/confirmed.js';
+import { runGapPreflight } from '../evidence/gap-picker.js';
 import { loadConfig } from '../config/config.js';
 import {
   displayPath,
@@ -29,6 +30,7 @@ import {
   loadCandidates,
 } from '../projects/store.js';
 import { findTailoredResume } from '../resume/find.js';
+import { openFile } from '../util/open-file.js';
 import { slugify } from '../util/slug.js';
 import { writeRunLog } from '../util/run-log.js';
 import {
@@ -56,6 +58,9 @@ export interface AnswerRunOptions {
   timeout?: number;
   refresh?: boolean;
   noCopy?: boolean;
+  prompt?: boolean;
+  preflight?: boolean;
+  open?: boolean;
   debug?: boolean;
 }
 
@@ -129,6 +134,20 @@ export async function runAnswer(options: AnswerRunOptions): Promise<void> {
     console.log(
       `dossier: using tailored resume ${displayPath(tailored.resumePath)}`,
     );
+  }
+
+  if (options.preflight !== false && options.prompt !== false) {
+    await runGapPreflight({
+      career,
+      job,
+      slug,
+      candidates,
+      base,
+      provider: options.provider,
+      model: options.model,
+      timeout: options.timeout,
+      debug: options.debug,
+    });
   }
 
   const prompt = buildAnswerPrompt({
@@ -227,6 +246,10 @@ export async function runAnswer(options: AnswerRunOptions): Promise<void> {
     );
   }
 
+  for (const warning of verification.warnings) {
+    console.warn(`dossier: warning: ${warning}`);
+  }
+
   if (options.debug) {
     writeRunLog(base, '.prompt.txt', prompt);
     writeRunLog(base, '.opencode-output.jsonl', generated.raw || '');
@@ -312,6 +335,13 @@ export async function runAnswer(options: AnswerRunOptions): Promise<void> {
     console.log('');
     console.log('dossier: gaps:');
     for (const gap of output.gaps ?? []) console.log(`  - ${gap}`);
+  }
+
+  const shouldOpen = options.open ?? config.output.open;
+  if (shouldOpen && !openFile(markdownPath)) {
+    console.warn(
+      `dossier: could not open ${markdownPath}. Open it manually.`,
+    );
   }
 }
 

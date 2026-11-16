@@ -127,7 +127,6 @@ export function findRepeatedOpeningVerbs(resume: Resume): OpeningVerbIssue[] {
  * entries. This catches "build", "built", and "building" as one repetition.
  */
 export function findRepeatedVerbFamilies(resume: Resume): VerbFamilyIssue[] {
-  const counts = new Map<string, number>();
   const titleTokens = new Set(
     tokens(
       [
@@ -136,8 +135,22 @@ export function findRepeatedVerbFamilies(resume: Resume): VerbFamilyIssue[] {
       ].join(' '),
     ),
   );
+  return countVerbFamilies(prose(resume), titleTokens);
+}
 
-  for (const text of prose(resume)) {
+export function findRepeatedVerbFamiliesInText(
+  text: string,
+): VerbFamilyIssue[] {
+  return countVerbFamilies([text]);
+}
+
+function countVerbFamilies(
+  texts: string[],
+  titleTokens = new Set<string>(),
+): VerbFamilyIssue[] {
+  const counts = new Map<string, number>();
+
+  for (const text of texts) {
     for (const token of verbTokens(text)) {
       if (titleTokens.has(token)) continue;
       const family = FORM_TO_FAMILY.get(token);

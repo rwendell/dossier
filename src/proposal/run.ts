@@ -1,11 +1,14 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import clipboard from 'clipboardy';
 import { loadCareer } from '../career/load.js';
 import { attachConfirmedFacts, applyConfirmedTargets } from '../evidence/confirmed.js';
+import { runGapPreflight } from '../evidence/gap-picker.js';
 import { loadConfig } from '../config/config.js';
 import {
   displayPath,
+  getCacheDir,
   getRuntimeDir,
   resolveOutputDir,
 } from '../config/paths.js';
@@ -22,6 +25,7 @@ import {
   loadCandidates,
 } from '../projects/store.js';
 import { findTailoredResume } from '../resume/find.js';
+import { openFile } from '../util/open-file.js';
 import { slugify, truncate } from '../util/slug.js';
 import { writeRunLog } from '../util/run-log.js';
 import {
@@ -40,6 +44,7 @@ import {
   type ProposalSettings,
 } from '../upwork/settings.js';
 import { buildProposalPrompt } from './prompt.js';
+import { parseEditedQuestions, parseQuestionBlocks } from './questions.js';
 
 export interface ProposalRunOptions {
   input?: string;
@@ -66,6 +71,10 @@ export interface ProposalRunOptions {
   refresh?: boolean;
   noSync?: boolean;
   noCopy?: boolean;
+  prompt?: boolean;
+  preflight?: boolean;
+  editQuestions?: boolean;
+  open?: boolean;
   debug?: boolean;
 }
 
@@ -120,7 +129,6 @@ export async function runProposal(
     profile,
   );
 
-  const questions = readQuestions(options);
   const hint = readHints(options.hint);
   const client = readTextInput(options.client);
 
@@ -141,6 +149,7 @@ export async function runProposal(
   const slug =
     slugify([job.company, job.title].filter(Boolean).join(' ')) ||
     'upwork-job';
+  const questions = readQuestions(options, slug);
 
   const candidates = loadCandidates(career, job);
   if (candidates.length === 0 && !hasProjectCache()) {
@@ -181,6 +190,20 @@ export async function runProposal(
     console.log(
       `dossier: using tailored resume ${displayPath(tailored.resumePath)}`,
     );
+  }
+
+  if (options.preflight !== false && options.prompt !== false) {
+    await runGapPreflight({
+      career,
+      job,
+      slug,
+      candidates,
+      base,
+      provider: options.provider,
+      model: options.model,
+      timeout: options.timeout,
+      debug: options.debug,
+    });
   }
 
   const prompt = buildProposalPrompt({
@@ -311,6 +334,10 @@ export async function runProposal(
     );
   }
 
+  for (const warning of verification.warnings) {
+    console.warn(`dossier: warning: ${warning}`);
+  }
+
   if (options.debug) {
     writeRunLog(base, '.prompt.txt', prompt);
     writeRunLog(base, '.opencode-output.jsonl', generated.raw || '');
@@ -417,6 +444,7 @@ export async function runProposal(
   if (rate) logistics.push(`rate: ${formatRate(rate)}`);
   if (timeline) logistics.push(`timeline: ${timeline}`);
   if (availability) logistics.push(`availability: ${availability}`);
+  if (settings.timezone) logistics.push(`timezone: ${settings.timezone}`);
   if (logistics.length > 0) {
     console.log('');
     for (const line of logistics) console.log(`dossier: ${line}`);
@@ -462,35 +490,86 @@ export async function runProposal(
     console.log('dossier: gaps:');
     for (const gap of output.gaps ?? []) console.log(`  - ${gap}`);
   }
+
+  const shouldOpen = options.open ?? config.output.open;
+  if (shouldOpen && !openFile(markdownPath)) {
+    console.warn(
+      `dossier: could not open ${markdownPath}. Open it manually.`,
+    );
+  }
 }
 
-function readQuestions(options: ProposalRunOptions): string[] {
+function readQuestions(
+  options: ProposalRunOptions,
+  slug: string,
+): string[] {
   const questions: string[] = [];
 
   for (const value of options.question ?? []) {
     const text = readTextInput(value);
     if (!text) continue;
-    questions.push(
-      ...text
-        .split(/\n\s*\n/)
-        .map((entry) => entry.trim())
-        .filter(Boolean),
-    );
+    questions.push(...parseQuestionBlocks(text));
   }
 
   if (options.questions) {
-    const path = resolve(process.cwd(), options.questions);
-    if (!existsSync(path) || !statSync(path).isFile()) {
-      throw new Error(`Questions file not found: ${options.questions}`);
-    }
-    const text = readFileSync(path, 'utf8');
-    for (const line of text.split('\n')) {
-      const trimmed = line.replace(/^\s*(?:[-*]|\d+[.)])\s*/, '').trim();
-      if (trimmed) questions.push(trimmed);
+    if (options.questions === '-') {
+      questions.push(...parseQuestionBlocks(readFileSync(0, 'utf8')));
+    } else {
+      const path = resolve(process.cwd(), options.questions);
+      if (!existsSync(path) || !statSync(path).isFile()) {
+        throw new Error(`Questions file not found: ${options.questions}`);
+      }
+      questions.push(...parseQuestionBlocks(readFileSync(path, 'utf8')));
     }
   }
 
+  const hasDirectQuestions =
+    (options.question?.length ?? 0) > 0 || Boolean(options.questions);
+  const shouldEdit =
+    options.editQuestions ??
+    (!hasDirectQuestions &&
+      process.stdin.isTTY &&
+      process.stdout.isTTY);
+
+  if (shouldEdit) {
+    if (!process.stdin.isTTY || !process.stdout.isTTY) {
+      throw new Error('--edit-questions requires an interactive terminal.');
+    }
+    const path = questionEditorFile(slug);
+    mkdirSync(dirname(path), { recursive: true });
+    if (!existsSync(path) || !readFileSync(path, 'utf8').trim()) {
+      writeFileSync(path, QUESTION_EDITOR_TEMPLATE);
+    }
+    openEditor(path);
+    questions.push(...parseEditedQuestions(readFileSync(path, 'utf8')));
+  }
+
   return [...new Set(questions)];
+}
+
+const QUESTION_EDITOR_TEMPLATE = `# Upwork application questions
+#
+# Please paste the questions from "Additional details", one question per line.
+# Leave out labels such as "Cover Letter" and validation messages.
+# Blank lines separate longer questions. Lines starting with # are ignored.
+`;
+
+function questionEditorFile(slug: string): string {
+  return join(getCacheDir(), 'questions', `${slug}.md`);
+}
+
+function openEditor(file: string): void {
+  const editor = process.env.VISUAL || process.env.EDITOR || 'vi';
+  const result = spawnSync(editor, [file], {
+    stdio: 'inherit',
+    shell: true,
+  });
+  if (result.error) {
+    throw new Error(`Could not open editor "${editor}": ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    throw new Error(`Editor "${editor}" exited with status ${result.status}`);
+  }
 }
 
 function readHints(values: string[] | undefined): string {

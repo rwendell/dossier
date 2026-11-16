@@ -60,6 +60,7 @@ import {
 } from './one-page.js';
 import { buildBulletPrompt, buildGapPrompt, buildTailorPrompt } from './prompt.js';
 import { shouldRunGapPreflight } from './preflight.js';
+import { genericResumeBaseName } from './naming.js';
 import { resolveFontOverride } from './fonts.js';
 import {
   createPageMeasurer,
@@ -187,7 +188,9 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
     : '';
   const base = resolve(
     outDir,
-    `resume-${slug}${nameSlug ? `.${nameSlug}` : ''}`,
+    `${generic ? genericResumeBaseName(career.basics?.name) : `resume-${slug}`}${
+      nameSlug ? `.${nameSlug}` : ''
+    }`,
   );
   const pdfPath = `${base}.pdf`;
   const resumePath = precursorPathFor(pdfPath);

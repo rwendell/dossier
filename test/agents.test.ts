@@ -24,4 +24,14 @@ describe('agent writing rules', () => {
       expect(prompt).toContain('verb family');
     },
   );
+
+  it('keeps resume skill groups aligned with the fact bank', () => {
+    const prompt = readFileSync(
+      join(process.cwd(), 'agents', 'dossier-tailor.md'),
+      'utf8',
+    ).replace(/\s+/g, ' ');
+    expect(prompt).toContain('Do not invent combined names');
+    expect(prompt).toContain('capability categories');
+    expect(prompt).toContain('USB, HDMI, or SATA');
+  });
 });
