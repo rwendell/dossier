@@ -8,6 +8,7 @@ import {
   type Candidate,
 } from '../evidence/verify.js';
 import { checkBasicsUrl } from './basics.js';
+import { findRepeatedOpeningVerbs } from './repetition.js';
 import { findExcludedSkills } from './skills.js';
 import { hasTraceCoverage } from './trace.js';
 import type { Resume, Trace } from './types.js';
@@ -34,6 +35,12 @@ export async function verifyTailoredResume({
   const errors: string[] = [];
   const warnings: string[] = [];
   const gaps = Array.isArray(trace.gaps) ? trace.gaps.map(String) : [];
+
+  for (const issue of findRepeatedOpeningVerbs(resume)) {
+    warnings.push(
+      `repeated opening verb "${issue.verb}" appears ${issue.count} times; use a different verb in each highlight`,
+    );
+  }
 
   const schemaResult = await validateResumeSchema(resume);
   errors.push(...schemaResult.errors);

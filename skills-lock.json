@@ -6,6 +6,24 @@
       "sourceType": "github",
       "skillPath": "plugins/john-skills/skills/cringelinter/SKILL.md",
       "computedHash": "e3ffc67dec2da25843f4b17a3dc94fa5c6e8e3c3f0f1e187559df6ba1dd7411b"
+    },
+    "resume-ats-optimizer": {
+      "source": "Paramchoudhary/ResumeSkills",
+      "sourceType": "github",
+      "skillPath": "skills/resume-ats-optimizer/SKILL.md",
+      "computedHash": "2f5a3267a0a7c1e63ebf22575e46556992ec821ead006f85122fa2c0960aa3e7"
+    },
+    "resume-bullet-writer": {
+      "source": "Paramchoudhary/ResumeSkills",
+      "sourceType": "github",
+      "skillPath": "skills/resume-bullet-writer/SKILL.md",
+      "computedHash": "51e277dea0f69a04de6a66b89797f3c84cf62c8d62370c2d144692e3f86c7d3b"
+    },
+    "tech-resume-optimizer": {
+      "source": "Paramchoudhary/ResumeSkills",
+      "sourceType": "github",
+      "skillPath": "skills/tech-resume-optimizer/SKILL.md",
+      "computedHash": "b629fc5487680f1abfeb0721d3ccc34b0784470a2fa941313795fc94a76723cd"
     }
   }
 }

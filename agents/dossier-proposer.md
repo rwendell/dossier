@@ -171,6 +171,8 @@ strings in `fit`. Do not rewrite claims, gaps, evidence ids, or quoted job text.
 - Replace vague adjectives and unsupported claims with specific evidence, or
   cut them.
 - Name the referent for `this`, `that`, `these`, and `those`.
+- Do not repeat a distinctive keyword or phrase across sentences. Use it once or
+  twice and vary the surrounding wording.
 - Cut bro-speak, rhetorical questions, mic-drop fragments, previews, recaps, and
   empty summary sentences.
 - Vary sentence length. Do not stack short declaratives.

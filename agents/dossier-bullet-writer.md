@@ -28,6 +28,20 @@ options for each item.
 - If the description is too vague to produce a concrete bullet, return one
   conservative option that restates only what the description says.
 
+## Bullet variety and keyword discipline
+
+- Each option for the same item must start with a different verb. Across all
+  items, do not reuse a verb that is already used.
+- Do not start with "Built" more than once.
+- Choose verbs that match the action: Led, Delivered, Architected, Designed,
+  Implemented, Automated, Optimized, Consolidated, Resolved, Orchestrated,
+  Published, Recorded, Defined, Launched, Created, Developed, Reduced, Improved,
+  Scaled.
+- Do not add metrics that are not in the candidate's description or target
+  context. Never estimate or invent a number.
+- Do not repeat a distinctive noun or phrase across options unless it is the
+  subject of the work.
+
 ## Cringelinter pass
 
 Apply the cringelinter rules as a silent final pass before returning. Scope:

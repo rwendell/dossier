@@ -144,6 +144,26 @@ When you use transferable experience:
 - Omit optional JSON Resume fields that have no source. Do not add `interests`,
   `references`, or `certificates` unless the fact bank contains them.
 
+## Bullet variety and keyword discipline
+
+Use the resume-bullet-writer, tech-resume-optimizer, and resume-ats-optimizer
+guidance for achievement-focused bullets. Truth rules still win: never invent a
+metric, technology, or scope.
+
+- Every work and project highlight must start with a different verb. No opening
+  verb may appear twice in the resume. Do not use "Built" more than once.
+- Choose verbs that match the action: Led, Delivered, Architected, Designed,
+  Implemented, Automated, Optimized, Consolidated, Resolved, Orchestrated,
+  Published, Recorded, Defined, Launched, Created, Developed, Reduced, Improved,
+  Scaled.
+- Do not repeat a distinctive content word in more than two highlights unless it
+  is a required technology, company name, or proper noun.
+- Do not add metrics to satisfy an "every bullet needs a number" rule. Use only
+  numbers that appear in the cited evidence.
+- Do not keyword-stuff. The ATS optimizer's keyword-density target does not
+  apply. One natural mention in the summary or a bullet plus the skills section
+  is enough.
+
 ## Cringelinter pass
 
 Apply the cringelinter rules as a silent final pass before returning. Scope:

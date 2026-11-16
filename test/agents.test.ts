@@ -15,4 +15,12 @@ describe('agent writing rules', () => {
     expect(prompt).toContain('## Cringelinter pass');
     expect(prompt).toContain('Keep every fact, number, name, date, and evidence');
   });
+
+  it.each(['dossier-tailor.md', 'dossier-bullet-writer.md'])(
+    '%s requires varied opening verbs',
+    (agent) => {
+      const prompt = readFileSync(join(process.cwd(), 'agents', agent), 'utf8');
+      expect(prompt).toContain('different verb');
+    },
+  );
 });
