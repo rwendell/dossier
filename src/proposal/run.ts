@@ -149,7 +149,7 @@ export async function runProposal(
   const slug =
     slugify([job.company, job.title].filter(Boolean).join(' ')) ||
     'upwork-job';
-  const questions = readQuestions(options, slug);
+  const questions = readQuestions(options, slug, job.title);
 
   const candidates = loadCandidates(career, job);
   if (candidates.length === 0 && !hasProjectCache()) {
@@ -502,6 +502,7 @@ export async function runProposal(
 function readQuestions(
   options: ProposalRunOptions,
   slug: string,
+  jobTitle: string,
 ): string[] {
   const questions: string[] = [];
 
@@ -538,7 +539,12 @@ function readQuestions(
     const path = questionEditorFile(slug);
     mkdirSync(dirname(path), { recursive: true });
     if (!existsSync(path) || !readFileSync(path, 'utf8').trim()) {
-      writeFileSync(path, QUESTION_EDITOR_TEMPLATE);
+      writeFileSync(path, questionEditorTemplate(jobTitle));
+    } else {
+      writeFileSync(
+        path,
+        withJobTitleComment(readFileSync(path, 'utf8'), jobTitle),
+      );
     }
     openEditor(path);
     questions.push(...parseEditedQuestions(readFileSync(path, 'utf8')));
@@ -547,12 +553,30 @@ function readQuestions(
   return [...new Set(questions)];
 }
 
-const QUESTION_EDITOR_TEMPLATE = `# Upwork application questions
+function questionEditorTemplate(jobTitle: string): string {
+  return `# Upwork application questions
+# Job: ${jobTitle.trim() || '(untitled job)'}
 #
 # Please paste the questions from "Additional details", one question per line.
 # Leave out labels such as "Cover Letter" and validation messages.
 # Blank lines separate longer questions. Lines starting with # are ignored.
 `;
+}
+
+function withJobTitleComment(text: string, jobTitle: string): string {
+  const line = `# Job: ${jobTitle.trim() || '(untitled job)'}`;
+  const lines = text.split('\n');
+  const existing = lines.findIndex((entry) => /^#\s*Job:\s*/i.test(entry));
+  if (existing >= 0) {
+    lines[existing] = line;
+  } else {
+    const heading = lines.findIndex((entry) =>
+      /^#\s*Upwork application questions/i.test(entry),
+    );
+    lines.splice(heading >= 0 ? heading + 1 : 0, 0, line);
+  }
+  return lines.join('\n');
+}
 
 function questionEditorFile(slug: string): string {
   return join(getCacheDir(), 'questions', `${slug}.md`);
