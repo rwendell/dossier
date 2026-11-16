@@ -145,6 +145,7 @@ describe('proposal prompt', () => {
     expect(prompt).toContain('<project_preferences>');
     expect(prompt).not.toContain('Merged fact');
     expect(prompt).not.toContain('Acknowledged fact');
+    expect(prompt).toContain('complete cover letter');
   });
 });
 

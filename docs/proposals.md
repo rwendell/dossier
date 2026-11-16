@@ -26,6 +26,8 @@ Important flags:
 | `--rate <number>` | Hourly rate or fixed bid |
 | `--rate-type <hourly\|fixed>` | Rate type |
 | `--no-rate` | Keep the rate out of the proposal text |
+| `--rate-increase-frequency <text>` | Rate increase frequency, e.g. "6 months" |
+| `--rate-increase-percent <number>` | Rate increase percent, e.g. 5 |
 | `--timeline <text>` | Delivery timeline |
 | `--availability <text>` | Availability |
 | `--profile <url>` | Public Upwork profile for defaults |
@@ -40,9 +42,9 @@ Important flags:
 ## Gap preflight
 
 Before generating a proposal, an interactive run analyzes the job against the
-fact bank. Selected gaps can be saved as confirmed facts for skills, summary,
-a role, or a project, or marked acknowledged. Confirmed facts are stored in
-`<cache>/confirmed-facts.json` and applied to the current run.
+fact bank. Selected gaps are saved as acknowledged facts with a short
+justification. The justification is stored in `<cache>/confirmed-facts.json` as
+context, and the gap is suppressed in future preflights.
 
 Use `--no-preflight` to skip the analysis or `--no-prompt` to skip only the
 picker. The same flow runs before `dossier answer`.
@@ -68,10 +70,11 @@ like `git commit` without `-m`:
 dossier proposal job.md
 ```
 
-The editor file is `<cache>/questions/<slug>.md`. Previous questions stay in the
-file, so new ones can be appended on new lines. Lines starting with `#` are
-comments and ignored. Use `--no-edit-questions` to skip the editor, or
-`--edit-questions` to force it when inline questions are also supplied.
+The editor opens a temporary file named `PROPOSAL_QUESTIONS`. It is created
+fresh for each run, read after you save, and deleted immediately. Nothing is
+kept in the cache. Lines starting with `#` are comments and ignored. Use
+`--no-edit-questions` to skip the editor, or `--edit-questions` to force it when
+inline questions are also supplied.
 
 `-q` stays the inline path, like `git commit -m`. It accepts one shell argument,
 so newlines work when quoted, and it can be repeated:
@@ -107,6 +110,10 @@ rate:
   amount: 85
   currency: USD
 
+rateIncrease:
+  frequency: "6 months"
+  percent: 5
+
 minHourlyRate: 85
 availability: "20-30 hrs/week; UK overlap until 6pm GMT"
 timeline: ""
@@ -132,10 +139,33 @@ rate, skills, and portfolio defaults when `profile.url` is set.
 ./proposal-<slug>.json
 ```
 
-The Markdown is paste-ready. The JSON holds the job, profile, answers, claims,
-evidence, gaps, and fit. Use `--out` to write elsewhere and `--name` to keep
-variants. The proposal is copied to the clipboard by default; `--no-copy`
-disables that. The Markdown opens automatically unless you pass `--no-open`.
+The Markdown is a copy-paste reference:
+
+```markdown
+# Terms
+
+| Term | Value |
+| --- | --- |
+| Hourly rate | $40.00/hr |
+| Freelancer service fee (10%) | $4.00/hr |
+| You'll receive | $36.00/hr |
+| Rate increase | 5% every 6 months |
+
+# Cover Letter
+
+<proposal text>
+
+# <Question>
+
+<answer>
+```
+
+If the job requires a specific opening word or phrase, it stays as the first
+line of the cover letter, not as a heading. The JSON holds the job, profile,
+answers, claims, evidence, gaps, and fit. Use `--out` to write elsewhere and
+`--name` to keep variants. The proposal is copied to the clipboard by default;
+`--no-copy` disables that. The Markdown opens automatically unless you pass
+`--no-open`.
 
 ## Questions and hints
 

@@ -18,6 +18,8 @@ interface ProposalArgs {
   rate?: number;
   rateType?: string;
   noRate?: boolean;
+  rateIncreaseFrequency?: string;
+  rateIncreasePercent?: number;
   timeline?: string;
   availability?: string;
   provider?: string;
@@ -103,6 +105,14 @@ export const proposalCommand: CommandModule<object, ProposalArgs> = {
         type: 'boolean',
         describe: 'Keep the rate out of the proposal text',
         default: false,
+      })
+      .option('rate-increase-frequency', {
+        type: 'string',
+        describe: 'Rate increase frequency, e.g. "6 months"',
+      })
+      .option('rate-increase-percent', {
+        type: 'number',
+        describe: 'Rate increase percent, e.g. 5',
       })
       .option('timeline', {
         type: 'string',
@@ -199,6 +209,8 @@ export const proposalCommand: CommandModule<object, ProposalArgs> = {
       rate: argv.rate,
       rateType: argv.rateType,
       noRate: argv.noRate,
+      rateIncreaseFrequency: argv.rateIncreaseFrequency,
+      rateIncreasePercent: argv.rateIncreasePercent,
       timeline: argv.timeline,
       availability: argv.availability,
       provider: argv.provider,

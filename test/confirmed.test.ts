@@ -77,6 +77,28 @@ describe('confirmed facts', () => {
     }
   });
 
+  it('stores a justification for acknowledged proposal gaps', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dossier-confirmed-'));
+    const path = join(dir, 'confirmed-facts.json');
+    try {
+      const result = addConfirmedGaps(
+        [
+          {
+            text: 'Next.js with the App Router',
+            target: 'acknowledged',
+            justification:
+              'React experience is documented, but App Router is adjacent rather than direct.',
+          },
+        ],
+        { path, job: 'nextjs-supabase' },
+      );
+      expect(result.added[0]?.target).toBe('acknowledged');
+      expect(result.added[0]?.justification).toContain('App Router');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('uses the skill keywords supplied by the picker', () => {
     const dir = mkdtempSync(join(tmpdir(), 'dossier-confirmed-'));
     const path = join(dir, 'confirmed-facts.json');

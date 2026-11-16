@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import { setCliCacheSelection, type CacheMode } from '../config/paths.js';
+import { normalizeCliArgs } from './args.js';
 import { styles } from '../util/style.js';
 import { doctorCommand } from './commands/doctor.js';
 import { initCommand } from './commands/init.js';
@@ -20,7 +21,7 @@ const packageJson = JSON.parse(
   readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
 ) as { version?: string };
 
-const cli = yargs(hideBin(process.argv))
+const cli = yargs(normalizeCliArgs(hideBin(process.argv)))
   .scriptName('dossier')
   .usage('$0 <command> [options]')
   .parserConfiguration({

@@ -29,6 +29,14 @@ describe('parseQuestionBlocks', () => {
     ).toEqual(['First line continues here.', 'Second question?']);
   });
 
+  it('drops form labels and validation text', () => {
+    expect(
+      parseQuestionBlocks(
+        "Cover Letter\n\nWhich AI tools do you use?\n\nValue is required and can't be empty.\n\nAttachments",
+      ),
+    ).toEqual(['Which AI tools do you use?']);
+  });
+
   it('ignores comments in the editor file', () => {
     expect(
       parseEditedQuestions(

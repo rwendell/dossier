@@ -49,6 +49,19 @@ describe('proposal settings precedence', () => {
     expect(settings.availability).toBe('10 hrs/week');
   });
 
+  it('reads rate-increase settings and lets CLI override them', () => {
+    const config = FreelanceConfigSchema.parse({
+      rateIncrease: { frequency: '6 months', percent: 5 },
+    });
+    const settings = buildProposalSettings(
+      config,
+      { rateIncreasePercent: 7 },
+      profile,
+    );
+    expect(settings.rateIncreaseFrequency).toBe('6 months');
+    expect(settings.rateIncreasePercent).toBe(7);
+  });
+
   it('extracts a required opening phrase', () => {
     expect(
       extractRequiredOpening(

@@ -17,6 +17,11 @@ rate:
   amount: null # e.g. 85
   currency: USD
 
+# Optional rate-increase schedule for the Upwork Terms form.
+rateIncrease:
+  frequency: "" # e.g. "6 months"
+  percent: null # e.g. 5
+
 # Warn when an hourly job's maximum budget is below this. Leave null to disable.
 minHourlyRate: null
 

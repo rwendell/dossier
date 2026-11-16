@@ -34,4 +34,14 @@ describe('agent writing rules', () => {
     expect(prompt).toContain('capability categories');
     expect(prompt).toContain('USB, HDMI, or SATA');
   });
+
+  it('requires the proposer to write a complete cover letter', () => {
+    const prompt = readFileSync(
+      join(process.cwd(), 'agents', 'dossier-proposer.md'),
+      'utf8',
+    ).replace(/\s+/g, ' ');
+    expect(prompt).toContain('complete cover letter');
+    expect(prompt).toContain('Hi there');
+    expect(prompt).toContain('Keep screening answers out of the cover letter');
+  });
 });

@@ -22,6 +22,11 @@ export const RateSchema = z.object({
   currency: z.string().default('USD'),
 });
 
+export const RateIncreaseSchema = z.object({
+  frequency: z.string().default(''),
+  percent: z.number().positive().nullable().default(null),
+});
+
 export const FreelanceConfigSchema = z
   .object({
     profile: z
@@ -39,6 +44,10 @@ export const FreelanceConfigSchema = z
     availability: z.string().default(''),
     timezone: z.string().default(''),
     timeline: z.string().default(''),
+    rateIncrease: RateIncreaseSchema.default({
+      frequency: '',
+      percent: null,
+    }),
     proposal: z
       .object({
         targetWords: z.number().positive().default(180),
@@ -102,6 +111,8 @@ export interface ProposalOptions {
   rate?: string | number;
   rateType?: string;
   noRate?: boolean;
+  rateIncreaseFrequency?: string;
+  rateIncreasePercent?: number;
   availability?: string;
   timeline?: string;
   profile?: string;
@@ -119,6 +130,8 @@ export interface ProposalSettings {
   availability: string;
   timeline: string;
   timezone: string;
+  rateIncreaseFrequency: string;
+  rateIncreasePercent: number | null;
   profileUrl: string;
   minHourlyRate: number | null;
   preferredSamples: string[];
@@ -181,6 +194,12 @@ export function buildProposalSettings(
       cleanText(profile?.hoursPerWeek),
     timeline: cleanText(opts.timeline) || cleanText(config.timeline),
     timezone: cleanText(config.timezone),
+    rateIncreaseFrequency:
+      cleanText(opts.rateIncreaseFrequency) ||
+      cleanText(config.rateIncrease.frequency),
+    rateIncreasePercent:
+      numberOrNull(opts.rateIncreasePercent) ??
+      config.rateIncrease.percent,
     profileUrl,
     minHourlyRate: config.minHourlyRate,
     preferredSamples,

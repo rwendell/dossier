@@ -173,7 +173,8 @@ export function buildProposalPrompt({
 
   sections.push(
     '',
-    'Write a proposal that is ready to paste into Upwork. Follow the job description\'s application instructions exactly, including any required opening word or phrase and any questions the client asks in the description.',
+    'Write `proposal` as a complete cover letter, not a memo or answer sheet. Follow the job description\'s application instructions exactly, including any required opening word or phrase and any questions the client asks in the description.',
+    'If a required opening is present, start with it exactly, then greet the client or team. Keep screening answers in `screening_answers`, not in the cover letter, unless the job explicitly requires them there.',
     'When a `<tailored_resume>` is present, use it as the primary framing and keep the proposal consistent with it.',
     '<upwork_profile> is the public Upwork profile. Use it for identity, location, skills, and portfolio context; the career fact bank takes precedence for employment, dates, metrics, and achievements. When `<upwork_defaults>` rate or availability differs from the profile, use `<upwork_defaults>`.',
     'Project entries may come from personal GitHub, organizations, or local ~/projects repositories. Cite the entry\'s `evidence` value.',

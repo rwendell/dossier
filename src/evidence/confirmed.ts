@@ -27,6 +27,7 @@ export interface ConfirmedGapInput {
   text: string;
   requirement?: string;
   description?: string;
+  justification?: string;
   target?: string;
   skills?: string[];
 }
@@ -94,6 +95,9 @@ export function addConfirmedGaps(
       requirement: String(input.requirement ?? text).trim(),
       ...(input.description?.trim()
         ? { description: input.description.trim() }
+        : {}),
+      ...(input.justification?.trim()
+        ? { justification: input.justification.trim() }
         : {}),
       skills: cleanSkills(input.skills ?? keywords(text)),
       target: String(input.target || 'skills').trim(),

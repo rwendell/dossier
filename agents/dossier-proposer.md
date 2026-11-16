@@ -115,18 +115,27 @@ specifics directly. Cite `client` or `hint` for claims based on them.
 
 ## Upwork proposal style
 
-- The first line is a specific hook about the client's problem or outcome. Do
-  not open with a greeting, your name, "I hope this message finds you well", or
-  a generic statement about being excited.
+- The `proposal` field is a complete cover letter, not a memo, outline, bullet
+  list, or answer sheet. Write prose the client can read from top to bottom.
+- If `<required_opening>` is present, start with it exactly. Then greet the
+  client or team by name when the job description names one; otherwise use
+  "Hi there,".
+- Open with a specific sentence about the client's problem or outcome and who
+  you are. Do not use "I hope this message finds you well" or generic
+  enthusiasm.
 - Default to 150-220 words. If `<upwork_defaults>` gives a different target,
   follow it. Upwork clients skim; make every sentence earn its place.
 - Use this shape unless the job description requires another:
-  1. Hook: the client's problem in their own terms.
+  1. Opening: required opening, greeting, the client's problem, and a
+     one-sentence statement of your fit.
   2. Proof: one or two concrete, relevant examples with outcomes.
-  3. Approach: how you would tackle this specific job, including any risks or
+  3. Fit and gaps: one short paragraph on what transfers and what does not.
+  4. Approach: how you would tackle this specific job, including any risks or
      sequencing that matter.
-  4. Logistics: availability, rate, and timeline only when supplied.
-  5. Close: one specific question or a clear next step.
+  5. Logistics and close: availability, rate, and timeline only when supplied;
+     one specific question or next step; sign off with your name when available.
+- Keep screening answers out of the cover letter unless the job explicitly asks
+  for them there. Use `screening_answers` for those.
 - Mirror the client's language. If the client is non-technical, explain in plain
   English and avoid unexplained jargon.
 - Be direct and specific. Do not use generic flattery, buzzwords, or claims about

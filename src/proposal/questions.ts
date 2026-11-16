@@ -23,11 +23,27 @@ export function parseQuestionBlocks(text: string): string[] {
         .join(' ')
         .trim(),
     )
-    .filter(Boolean);
+    .filter(isQuestion);
+}
+
+function isQuestion(value: string): boolean {
+  if (value.length < 10) return false;
+  if (/^(?:additional details|cover letter|attachments)$/i.test(value)) {
+    return false;
+  }
+  if (
+    /^(?:value is required|this field is required|required field|add work samples|attach files)\b/i.test(
+      value,
+    )
+  ) {
+    return false;
+  }
+  return true;
 }
 
 /**
- * Parse an editor file that uses git-commit-style `#` comments.
+ * Parse a plain-text editor file that uses `#` comments. The editor file is
+ * intentionally .txt so `#` does not conflict with Markdown headings.
  */
 export function parseEditedQuestions(text: string): string[] {
   const body = String(text ?? '')

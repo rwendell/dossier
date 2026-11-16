@@ -93,10 +93,12 @@ export const ConfirmedFactSchema = z
     requirement: z.string().optional(),
     /** The user's description of what they actually did. */
     description: z.string().optional(),
+    /** Why the gap is acceptable or what context the user recorded. */
+    justification: z.string().optional(),
     /** True when the fact has been folded into the career fact bank. */
     merged: z.boolean().optional(),
     skills: z.array(z.string()).default([]),
-    /** `skills`, `summary`, `role:<id>`, or `project:<id>`. */
+    /** `skills`, `summary`, `role:<id>`, `project:<id>`, or `acknowledged`. */
     target: z.string().default('skills'),
     source: z.literal('user-confirmed').default('user-confirmed'),
     addedAt: z.string().optional(),

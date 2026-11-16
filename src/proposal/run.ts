@@ -1,6 +1,15 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import clipboard from 'clipboardy';
 import { loadCareer } from '../career/load.js';
 import { attachConfirmedFacts, applyConfirmedTargets } from '../evidence/confirmed.js';
@@ -8,7 +17,6 @@ import { runGapPreflight } from '../evidence/gap-picker.js';
 import { loadConfig } from '../config/config.js';
 import {
   displayPath,
-  getCacheDir,
   getRuntimeDir,
   resolveOutputDir,
 } from '../config/paths.js';
@@ -44,6 +52,7 @@ import {
   type ProposalSettings,
 } from '../upwork/settings.js';
 import { buildProposalPrompt } from './prompt.js';
+import { formatProposalReference } from './reference.js';
 import { parseEditedQuestions, parseQuestionBlocks } from './questions.js';
 
 export interface ProposalRunOptions {
@@ -63,6 +72,8 @@ export interface ProposalRunOptions {
   rate?: string | number;
   rateType?: string;
   noRate?: boolean;
+  rateIncreaseFrequency?: string;
+  rateIncreasePercent?: number;
   timeline?: string;
   availability?: string;
   provider?: string;
@@ -121,6 +132,8 @@ export async function runProposal(
       rate: options.rate,
       rateType: options.rateType,
       noRate: options.noRate,
+      rateIncreaseFrequency: options.rateIncreaseFrequency,
+      rateIncreasePercent: options.rateIncreasePercent,
       availability: options.availability,
       timeline: options.timeline,
       profile: options.profile,
@@ -149,7 +162,7 @@ export async function runProposal(
   const slug =
     slugify([job.company, job.title].filter(Boolean).join(' ')) ||
     'upwork-job';
-  const questions = readQuestions(options, slug, job.title);
+  const questions = readQuestions(options);
 
   const candidates = loadCandidates(career, job);
   if (candidates.length === 0 && !hasProjectCache()) {
@@ -352,7 +365,14 @@ export async function runProposal(
   const timeline = output.timeline ?? settings.timeline ?? null;
   const availability = output.availability ?? settings.availability ?? null;
 
-  writeFileSync(markdownPath, `${proposal}\n`);
+  writeFileSync(
+    markdownPath,
+    formatProposalReference(proposal, screeningAnswers, {
+      rate,
+      rateIncreaseFrequency: settings.rateIncreaseFrequency,
+      rateIncreasePercent: settings.rateIncreasePercent,
+    }),
+  );
   writeFileSync(
     jsonPath,
     `${JSON.stringify(
@@ -386,6 +406,10 @@ export async function runProposal(
         hook: output.hook ?? null,
         screeningAnswers,
         rate,
+        rateIncrease: {
+          frequency: settings.rateIncreaseFrequency || null,
+          percent: settings.rateIncreasePercent ?? null,
+        },
         timeline,
         availability,
         samples,
@@ -400,6 +424,8 @@ export async function runProposal(
           maxChars: settings.maxChars,
           includeRate: settings.includeRate,
           includeAvailability: settings.includeAvailability,
+          rateIncreaseFrequency: settings.rateIncreaseFrequency || null,
+          rateIncreasePercent: settings.rateIncreasePercent ?? null,
           profileUrl: settings.profileUrl || null,
         },
         provider: generated.provider.label,
@@ -499,11 +525,7 @@ export async function runProposal(
   }
 }
 
-function readQuestions(
-  options: ProposalRunOptions,
-  slug: string,
-  jobTitle: string,
-): string[] {
+function readQuestions(options: ProposalRunOptions): string[] {
   const questions: string[] = [];
 
   for (const value of options.question ?? []) {
@@ -536,50 +558,25 @@ function readQuestions(
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
       throw new Error('--edit-questions requires an interactive terminal.');
     }
-    const path = questionEditorFile(slug);
-    mkdirSync(dirname(path), { recursive: true });
-    if (!existsSync(path) || !readFileSync(path, 'utf8').trim()) {
-      writeFileSync(path, questionEditorTemplate(jobTitle));
-    } else {
-      writeFileSync(
-        path,
-        withJobTitleComment(readFileSync(path, 'utf8'), jobTitle),
-      );
+    const dir = mkdtempSync(join(tmpdir(), 'dossier-proposal-'));
+    const file = join(dir, 'PROPOSAL_QUESTIONS');
+    try {
+      writeFileSync(file, questionEditorTemplate());
+      openEditor(file);
+      questions.push(...parseEditedQuestions(readFileSync(file, 'utf8')));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
-    openEditor(path);
-    questions.push(...parseEditedQuestions(readFileSync(path, 'utf8')));
   }
 
   return [...new Set(questions)];
 }
 
-function questionEditorTemplate(jobTitle: string): string {
-  return `# Upwork application questions
-# Job: ${jobTitle.trim() || '(untitled job)'}
-#
-# Please paste the questions from "Additional details", one question per line.
-# Leave out labels such as "Cover Letter" and validation messages.
-# Blank lines separate longer questions. Lines starting with # are ignored.
+function questionEditorTemplate(): string {
+  return `# Enter your proposal questions, one question per line.
+# Lines starting with # are ignored.
+
 `;
-}
-
-function withJobTitleComment(text: string, jobTitle: string): string {
-  const line = `# Job: ${jobTitle.trim() || '(untitled job)'}`;
-  const lines = text.split('\n');
-  const existing = lines.findIndex((entry) => /^#\s*Job:\s*/i.test(entry));
-  if (existing >= 0) {
-    lines[existing] = line;
-  } else {
-    const heading = lines.findIndex((entry) =>
-      /^#\s*Upwork application questions/i.test(entry),
-    );
-    lines.splice(heading >= 0 ? heading + 1 : 0, 0, line);
-  }
-  return lines.join('\n');
-}
-
-function questionEditorFile(slug: string): string {
-  return join(getCacheDir(), 'questions', `${slug}.md`);
 }
 
 function openEditor(file: string): void {
