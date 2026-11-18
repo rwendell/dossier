@@ -1,4 +1,5 @@
 # dossier
+<img width="50%" alt="image (1)" src="https://github.com/user-attachments/assets/239db825-0a1e-4f92-8229-774d85cc25c5" />
 
 Grounded resumes, application answers, and Upwork proposals from one local
 career fact bank.
