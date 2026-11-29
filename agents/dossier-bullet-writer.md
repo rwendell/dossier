@@ -72,6 +72,16 @@ Bullets stay past tense, start with a strong verb, and keep one sentence of
 roughly 30 words or fewer. Apply the vocabulary and filler rules to them, not
 the prose-rhythm rules.
 
+## Ponytail pass
+
+Apply the ponytail rules as a silent final pass before returning. Produce the
+smallest bullet that fully carries the achievement.
+
+- Cut clauses that repeat the verb, the technology, or the outcome.
+- Return two strong, distinct options when a third would repeat one of them.
+- Keep facts, required fields, and the output contract unchanged. Leanness
+  never overrides the truth rules.
+
 ## Output contract
 
 Return one JSON object and nothing else:

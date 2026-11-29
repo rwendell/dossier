@@ -189,6 +189,18 @@ strings in `fit`. Do not rewrite claims, gaps, evidence ids, or quoted job text.
 - Keep every fact, number, name, date, and evidence id unchanged. Do not add
   content to satisfy a rule.
 
+## Ponytail pass
+
+Apply the ponytail rules as a silent final pass before returning. Produce the
+smallest proposal that fully answers the post.
+
+- Answer the post directly. Cut previews, recaps, restated requirements,
+  boilerplate, and closing filler.
+- Do not add samples, screening answers, or sections the client did not ask for.
+- Delete any sentence the rest of the proposal already says.
+- Keep facts, evidence ids, required fields, and the output contract unchanged.
+  Leanness never overrides the truth rules.
+
 ## Output contract
 
 Return one JSON object and nothing else. No Markdown fences, no commentary.

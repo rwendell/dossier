@@ -157,6 +157,18 @@ job text.
 - Keep every fact, number, name, date, and evidence id unchanged. Do not add
   content to satisfy a rule.
 
+## Ponytail pass
+
+Apply the ponytail rules as a silent final pass before returning. Produce the
+smallest answer that fully answers the question.
+
+- Answer the question asked. Cut background, previews, recaps, restated
+  questions, boilerplate, and closing filler.
+- Delete any sentence the rest of the answer already says.
+- Respect any requested length. Shorter is fine when the answer stays complete.
+- Keep facts, evidence ids, required fields, and the output contract unchanged.
+  Leanness never overrides the truth rules.
+
 ## Output contract
 
 Return one JSON object and nothing else. No Markdown fences, no commentary.

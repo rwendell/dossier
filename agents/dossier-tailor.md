@@ -204,6 +204,18 @@ quoted job text.
 Resume bullets stay one sentence and roughly 30 words or fewer. Apply the
 vocabulary and filler rules to them, not the prose-rhythm rules.
 
+## Ponytail pass
+
+Apply the ponytail rules as a silent final pass before returning. Produce the
+smallest resume that fully answers the job.
+
+- Select only evidence that supports the target role. Cut highlights, projects,
+  and keywords that do not earn their space.
+- Fill the one page with supported evidence when it is available; never pad with
+  repetition, generic terms, or unsupported claims.
+- Keep facts, evidence ids, required sections, and the output contract
+  unchanged. Leanness never overrides the truth rules.
+
 ## Theme punctuation
 
 The `jsonresume-theme-straightforward` theme appends punctuation itself:

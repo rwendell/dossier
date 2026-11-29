@@ -16,6 +16,12 @@ describe('agent writing rules', () => {
     expect(prompt).toContain('Keep every fact, number, name, date, and evidence');
   });
 
+  it.each(proseAgents)('%s applies the ponytail pass', (agent) => {
+    const prompt = readFileSync(join(process.cwd(), 'agents', agent), 'utf8');
+    expect(prompt).toContain('## Ponytail pass');
+    expect(prompt).toContain('never overrides the truth rules');
+  });
+
   it.each(['dossier-tailor.md', 'dossier-bullet-writer.md'])(
     '%s requires varied opening verbs',
     (agent) => {
