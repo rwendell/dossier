@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -106,10 +106,6 @@ export function getTraceDir(): string {
   return join(getCacheDir(), 'traces');
 }
 
-export function getLastJobFile(): string {
-  return join(getCacheDir(), 'last-job.json');
-}
-
 export function getExamplesDir(): string {
   return join(dataDir, 'examples');
 }
@@ -168,6 +164,36 @@ export function expandHome(value: string): string {
   if (text === '~') return homedir();
   if (text.startsWith('~/')) return join(homedir(), text.slice(2));
   return text;
+}
+
+/**
+ * Local projects root. Follows the XDG user-dirs convention: the environment
+ * wins, then user-dirs.dirs, then an existing legacy ~/projects, then the XDG
+ * default ~/Projects.
+ */
+export function getProjectsDir(
+  env: NodeJS.ProcessEnv = process.env,
+  home = homedir(),
+): string {
+  const explicit = String(env.XDG_PROJECTS_DIR ?? '').trim();
+  if (explicit) return expandHome(explicit);
+
+  const configHome =
+    String(env.XDG_CONFIG_HOME ?? '').trim() || join(home, '.config');
+  try {
+    const text = readFileSync(join(configHome, 'user-dirs.dirs'), 'utf8');
+    const match = text.match(/^\s*XDG_PROJECTS_DIR\s*=\s*"([^"]*)"/m);
+    if (match?.[1]) {
+      const value = match[1].replace(/^\$(?:HOME|\{HOME\})(?=\/|$)/, home);
+      return expandHome(value);
+    }
+  } catch {
+    // No user-dirs.dirs; fall through to the conventional locations.
+  }
+
+  const xdgDefault = join(home, 'Projects');
+  const legacy = join(home, 'projects');
+  return !existsSync(xdgDefault) && existsSync(legacy) ? legacy : xdgDefault;
 }
 
 export function resolveOutputDir(

@@ -8,6 +8,7 @@ import {
 import { resolve } from 'node:path';
 import clipboard from 'clipboardy';
 import { loadCareer } from '../career/load.js';
+import type { Career } from '../career/schema.js';
 import { attachConfirmedFacts, applyConfirmedTargets } from '../evidence/confirmed.js';
 import { runGapPreflight } from '../evidence/gap-picker.js';
 import { loadConfig } from '../config/config.js';
@@ -21,7 +22,7 @@ import {
   type AnswerOutput,
 } from '../evidence/verify.js';
 import { readJobInput } from '../job/input.js';
-import { loadLastJob } from '../job/last.js';
+import { jobFromCareer } from '../job/career.js';
 import type { Job } from '../job/types.js';
 import { prepareAgents } from '../llm/agents.js';
 import { LlmError, runAgentWithSpinner } from '../llm/providers.js';
@@ -96,7 +97,7 @@ export async function runAnswer(options: AnswerRunOptions): Promise<void> {
   const hint = readHints(options.hint);
   const client = readTextInput(options.client);
 
-  const job = await resolveJob(options);
+  const job = await resolveJob(options, career);
   if (!job.title) {
     throw new Error(
       'Could not determine a job title. Pass --title, or use a job URL/file with a title.',
@@ -375,7 +376,10 @@ function truncate(value: string, length: number): string {
   return text.length > length ? `${text.slice(0, length - 1)}…` : text;
 }
 
-async function resolveJob(options: AnswerRunOptions): Promise<Job> {
+async function resolveJob(
+  options: AnswerRunOptions,
+  career: Career,
+): Promise<Job> {
   const hasJobSource = Boolean(
     options.input ||
       options.description ||
@@ -384,16 +388,11 @@ async function resolveJob(options: AnswerRunOptions): Promise<Job> {
       options.company,
   );
   if (!hasJobSource) {
-    const last = loadLastJob();
-    if (!last) {
-      throw new Error(
-        'No job given and no recent job cached. Run `dossier tailor <job>` first, or pass a job URL/file.',
-      );
-    }
+    const job = jobFromCareer(career);
     console.log(
-      `dossier: using last job ${last.company ? `${last.company} — ` : ''}${last.title}`,
+      `dossier: no job provided; using the career fact bank (${job.title})`,
     );
-    return last;
+    return job;
   }
   return readJobInput({
     input: options.input,

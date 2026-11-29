@@ -80,7 +80,7 @@ export function buildTailorPrompt({
 
   sections.push(
     '',
-    "The project entries above are candidates, not verified facts. They may come from personal GitHub, organizations, or local ~/projects repositories. Use a candidate only when it directly demonstrates a requirement and its README or local commit context supports the claim. Cite the entry's `evidence` value. Do not include a candidate merely because it is recent or pinned.",
+    "The project entries above are candidates, not verified facts. They may come from personal GitHub, organizations, or local project repositories. Use a candidate only when it directly demonstrates a requirement and its README or local commit context supports the claim. Cite the entry's `evidence` value. Do not include a candidate merely because it is recent or pinned.",
     '`<code_signals>` are deterministic facts from project manifests and source files. Use them for hard-fact skills such as languages, APIs, agent/LLM work, browser automation, testing, and CLI tooling, and cite the project evidence id.',
     preferredProjects.length > 0
       ? '`<project_preferences>` is the candidate\'s explicit ranking of projects. When several projects support the job, prefer the higher-ranked one, but never include an irrelevant project just because it is ranked.'

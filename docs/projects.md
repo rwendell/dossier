@@ -7,7 +7,7 @@ Sync project metadata and understand why a project appears in a document.
 ```bash
 dossier sync          # same as `sync all`
 dossier sync github   # requires gh auth login
-dossier sync local    # scans ~/projects
+dossier sync local    # scans the XDG projects dir
 dossier sync all
 ```
 
@@ -27,12 +27,23 @@ Flags:
 | Flag | Effect |
 | --- | --- |
 | `--user <name>` | GitHub username override |
-| `--root <dir>` | Local projects root (default: `~/projects`) |
+| `--root <dir>` | Local projects root (default: XDG projects dir, then `~/Projects`) |
 | `--limit <n>` | Maximum repos per GitHub owner |
 | `--readme-chars <n>` | README characters to keep |
 | `--public-only` | Exclude private org repositories |
 | `--skip-orgs` | Only sync personal GitHub repositories |
 | `--skip-local` | Do not scan local projects after GitHub sync |
+
+The root defaults to the XDG projects directory: `$XDG_PROJECTS_DIR`, then
+`XDG_PROJECTS_DIR` in `~/.config/user-dirs.dirs`, then an existing
+`~/projects`, then `~/Projects`. Pin it in `career.yml` or per run:
+
+```yaml
+local:
+  root: ~/Projects
+```
+
+`--root` wins over `local.root`.
 
 ## Code signals
 

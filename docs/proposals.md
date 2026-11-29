@@ -176,15 +176,15 @@ in the proposal JSON; hints shape the generation and are not saved.
 ## Answer
 
 ```bash
-dossier answer -q 'Why is this role a good fit?'        # uses the last job
+dossier answer -q 'Why is this role a good fit?'        # uses the fact bank
 dossier answer 'Why is this role a good fit?'           # same, positional
 dossier answer job.md -q 'Why is this role a good fit?' # explicit job
 dossier answer job.md -q question.txt --hint 'Emphasize the Kafka work'
 ```
 
-With no job argument, `answer` reuses the most recent job from `tailor` or
-`proposal` (`<cache>/last-job.json`). If that file is missing, it reconstructs
-the job from the newest tailored resume in the precursor cache.
+With no job argument, `answer` uses only the career fact bank and a generic
+application title from `career.generic.title` or `basics.label`. It does not
+reuse the previous `tailor` or `proposal` job.
 
 With one positional and no `-q`, the positional is the question. A positional
 that is a URL or an existing file is treated as the job source, so a question is

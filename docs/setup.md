@@ -67,8 +67,7 @@ Legacy `proposal.yml` and `upwork.yml` files are copied to `freelance.yml` when
 ~/.cache/dossier/
   confirmed-facts.json           # gap fact bank saved by the picker
   github.json                    # synced GitHub/org repos
-  local-projects.json            # scanned ~/projects
-  last-job.json                  # most recent job
+  local-projects.json            # scanned XDG projects dir
   fonts/                         # fallback serif
   logs/                          # debug prompts and raw output
   opencode/.opencode/agents/     # runtime agent prompts
@@ -196,7 +195,7 @@ dossier init --from ~/Documents/resume.json
 Then:
 
 ```bash
-dossier sync            # GitHub/org repos and local ~/projects
+dossier sync            # GitHub/org repos and local projects
 dossier fonts --install # only if the system has no usable serif
 dossier doctor          # everything should be ok
 ```

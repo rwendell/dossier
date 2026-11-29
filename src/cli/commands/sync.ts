@@ -30,7 +30,8 @@ export const syncCommand: CommandModule<object, SyncArgs> = {
       })
       .option('root', {
         type: 'string',
-        describe: 'Local projects root (default: ~/projects)',
+        describe:
+          'Local projects root (default: XDG projects directory, ~/Projects)',
       })
       .option('limit', {
         type: 'number',

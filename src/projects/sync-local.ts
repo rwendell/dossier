@@ -7,13 +7,13 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { loadCareer } from '../career/load.js';
 import {
   expandHome,
   getGithubCacheFile,
   getLocalProjectsCacheFile,
+  getProjectsDir,
 } from '../config/paths.js';
 import { withSpinner } from '../util/spinner.js';
 import { scanProjectSignals } from './signals.js';
@@ -48,7 +48,7 @@ export function syncLocal(options: SyncLocalOptions = {}): LocalProjectsData {
   const githubUser = githubConfig.username || '';
 
   const localRoot = resolve(
-    expandHome(options.root || localConfig.root || join(homedir(), 'projects')),
+    expandHome(options.root || localConfig.root || getProjectsDir()),
   );
   if (!existsSync(localRoot)) {
     throw new Error(`Local project root not found: ${localRoot}`);

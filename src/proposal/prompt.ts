@@ -177,7 +177,7 @@ export function buildProposalPrompt({
     'If a required opening is present, start with it exactly, then greet the client or team. Keep screening answers in `screening_answers`, not in the cover letter, unless the job explicitly requires them there.',
     'When a `<tailored_resume>` is present, use it as the primary framing and keep the proposal consistent with it.',
     '<upwork_profile> is the public Upwork profile. Use it for identity, location, skills, and portfolio context; the career fact bank takes precedence for employment, dates, metrics, and achievements. When `<upwork_defaults>` rate or availability differs from the profile, use `<upwork_defaults>`.',
-    'Project entries may come from personal GitHub, organizations, or local ~/projects repositories. Cite the entry\'s `evidence` value.',
+    'Project entries may come from personal GitHub, organizations, or local project repositories. Cite the entry\'s `evidence` value.',
     '`<code_signals>` are deterministic facts from project manifests and source files. Use them for hard-fact skills such as languages, APIs, agent/LLM work, browser automation, testing, and CLI tooling, and cite the project evidence id.',
     confirmedFacts.length > 0
       ? '`<confirmed_facts>` are self-confirmed by the candidate. Cite them as `user:<id>` in `claims`. Use them for skills, tools, and framing; never use them to invent employers, titles, dates, metrics, or scope. If one covers a requirement, mention it and cite it; do not list it as a gap.'

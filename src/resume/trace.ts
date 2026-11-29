@@ -145,9 +145,26 @@ export function normalizeTraceEvidence(
     }
   }
 
+  // Confirmed-fact slugs are long, so the model sometimes truncates them.
+  const userEvidence = career.confirmed
+    .filter((fact) => fact.target !== 'acknowledged')
+    .map((fact) => `user:${fact.id}`);
+  const matchUserPrefix = (id: string): string | undefined => {
+    const lower = id.toLowerCase();
+    if (!lower) return undefined;
+    const matches = userEvidence.filter((evidence) => {
+      const candidate = evidence.toLowerCase();
+      return candidate !== lower && candidate.startsWith(lower);
+    });
+    return matches.length === 1 ? matches[0] : undefined;
+  };
+
   let changed = false;
   const replace = (id: string): string => {
-    const next = aliases.get(String(id).toLowerCase()) ?? id;
+    const next =
+      aliases.get(String(id).toLowerCase()) ??
+      matchUserPrefix(String(id)) ??
+      id;
     if (next !== id) changed = true;
     return next;
   };

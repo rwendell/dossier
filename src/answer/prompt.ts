@@ -140,7 +140,7 @@ export function buildAnswerPrompt({
     '',
     'Answer the question using only the sources above. When a tailored resume is present, use it as the primary framing.',
     '<upwork_profile> is the public Upwork profile. Use it for identity, location, skills, and portfolio context; the career fact bank takes precedence for employment, dates, metrics, and achievements.',
-    'Project entries may come from personal GitHub, organizations, or local ~/projects repositories. Cite the entry\'s `evidence` value.',
+    'Project entries may come from personal GitHub, organizations, or local project repositories. Cite the entry\'s `evidence` value.',
     '`<code_signals>` are deterministic facts from project manifests and source files. Use them for hard-fact skills such as languages, APIs, agent/LLM work, browser automation, testing, and CLI tooling, and cite the project evidence id.',
     confirmedFacts.length > 0
       ? '`<confirmed_facts>` are self-confirmed by the candidate. Cite them as `user:<id>` in `claims`. Use them for skills, tools, and framing; never use them to invent employers, titles, dates, metrics, or scope. If one covers a requirement, mention it and cite it; do not list it as a gap.'
