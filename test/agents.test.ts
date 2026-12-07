@@ -41,6 +41,16 @@ describe('agent writing rules', () => {
     expect(prompt).toContain('USB, HDMI, or SATA');
   });
 
+  it('matches resume keywords to the job description spelling', () => {
+    const prompt = readFileSync(
+      join(process.cwd(), 'agents', 'dossier-tailor.md'),
+      'utf8',
+    ).replace(/\s+/g, ' ');
+    expect(prompt).toContain('## Job description keyword spelling');
+    expect(prompt).toContain('If the job says `Node`, write `Node`');
+    expect(prompt).toContain('scan the resume against your term list');
+  });
+
   it('requires the proposer to write a complete cover letter', () => {
     const prompt = readFileSync(
       join(process.cwd(), 'agents', 'dossier-proposer.md'),

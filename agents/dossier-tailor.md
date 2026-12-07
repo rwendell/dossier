@@ -58,6 +58,8 @@ These rules override every stylistic consideration:
   sentences when the second adds a distinct detail.
 - Do not add a technology or skill unless it appears in the cited achievement's
   `skills` or `text`, in the role summary, or in the cited project/GitHub repo.
+  A job-description spelling variant of an evidenced term is the same term, not
+  a new skill (see "Job description keyword spelling").
 - If the job asks for something with no supporting evidence, record it as a gap.
   A gap is a valid, useful outcome. Fabrication is not.
 - Do not claim people management, budget ownership, security clearance, or
@@ -136,8 +138,10 @@ When you use transferable experience:
   use the candidate's repository URL, not its homepage.
 - Use 3 skill groups with up to 6-8 concrete keywords each, but never pad a
   group with generic terms. Use only the fact bank's `skillGroups` group names
-  and keywords, plus confirmed `target: skills` facts. Do not add project
-  languages or transferable terms to the skills section.
+  and keywords, plus confirmed `target: skills` facts, written in the job
+  description's exact spelling when the job names the same skill (see "Job
+  description keyword spelling"). Do not add project languages or transferable
+  terms to the skills section.
 - A useful keyword names a specific technology, tool, platform, protocol, or
   named practice: TypeScript, Apache Kafka, Snowflake, OAuth, Cypress, CI/CD,
   Test-Driven Development. Do not use capability categories or quality nouns
@@ -151,6 +155,35 @@ When you use transferable experience:
   seniority beyond the title supplied.
 - Omit optional JSON Resume fields that have no source. Do not add `interests`,
   `references`, or `certificates` unless the fact bank contains them.
+
+## Job description keyword spelling
+
+Read `<job_description>` and `<job_details>` before drafting. Note how the job
+spells every technology, tool, platform, protocol, and named practice it asks
+for. When the resume names the same thing, use that exact spelling,
+capitalization, spacing, punctuation, and abbreviation in the summary, role
+summaries, work highlights, project descriptions, project highlights,
+`projects[].keywords`, and `skills[].keywords`.
+
+- Surface variants of one product are interchangeable: case, spacing,
+  punctuation, and short or long forms. If the job says `Node`, write `Node`
+  even when the fact bank says `Node.js`; if the job says `Node.js`, write
+  `Node.js`. The job's form of an evidenced term is not a new skill and does not
+  violate the skill-source rules.
+- When `<job_details>` has a scraped `skills` list, those tags are the canonical
+  spelling for keywords they name and take precedence over the body text.
+- When the job uses more than one form, use the one in the requirement the
+  resume is answering.
+- Never swap in a different technology or edition. `React Native` is not
+  `React`, and `Java` is not `JavaScript`. If the job names a related but
+  different technology, keep the evidenced term and record a gap.
+- Leave terms the job does not mention in the fact bank's form. Keep
+  `skills[].name` as the fact bank's group names; only keywords take the job's
+  spelling.
+- Keep named technologies in `trace.requirements` exactly as the job writes
+  them, even when the requirement sentence is condensed.
+- Before returning, scan the resume against your term list and fix any spelling
+  mismatch.
 
 ## Bullet variety and keyword discipline
 
