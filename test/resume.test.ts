@@ -196,6 +196,37 @@ describe('resume trace and one-page helpers', () => {
     ]);
   });
 
+  it('expands a user-confirmed evidence id with a dropped word', () => {
+    const withConfirmed = CareerSchema.parse({
+      ...career,
+      confirmed: [
+        {
+          id: 'converted-on-prem-cloud-solutions-to-azure-as-pa',
+          text: 'Converted on-prem cloud solutions to Azure.',
+          target: 'role:example',
+        },
+      ],
+    });
+    const draft = {
+      resume: structuredClone(resume),
+      trace: {
+        summary_evidence: [],
+        bullets: [
+          {
+            path: 'work[0].highlights[0]',
+            evidence: ['user:converted-on-prem-solutions-to-azure-as-pa'],
+          },
+        ],
+        projects: [],
+      },
+    };
+
+    expect(normalizeTraceEvidence(draft, withConfirmed)).toBe(true);
+    expect(draft.trace.bullets[0]?.evidence).toEqual([
+      'user:converted-on-prem-cloud-solutions-to-azure-as-pa',
+    ]);
+  });
+
   it('trims highlights, projects, skills, and trace entries', () => {
     const draft: Resume = {
       ...structuredClone(resume),

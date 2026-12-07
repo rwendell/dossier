@@ -145,7 +145,8 @@ export function normalizeTraceEvidence(
     }
   }
 
-  // Confirmed-fact slugs are long, so the model sometimes truncates them.
+  // Confirmed-fact slugs are long, so the model sometimes truncates them or
+  // drops a word from the middle.
   const userEvidence = career.confirmed
     .filter((fact) => fact.target !== 'acknowledged')
     .map((fact) => `user:${fact.id}`);
@@ -158,12 +159,26 @@ export function normalizeTraceEvidence(
     });
     return matches.length === 1 ? matches[0] : undefined;
   };
+  const matchUserTokens = (id: string): string | undefined => {
+    const cited = id.toLowerCase().split('-').filter(Boolean);
+    if (cited.length < 4) return undefined;
+    const matches = userEvidence.filter((evidence) => {
+      let index = 0;
+      for (const token of evidence.toLowerCase().split('-')) {
+        if (token === cited[index]) index += 1;
+        if (index === cited.length) return true;
+      }
+      return false;
+    });
+    return matches.length === 1 ? matches[0] : undefined;
+  };
 
   let changed = false;
   const replace = (id: string): string => {
     const next =
       aliases.get(String(id).toLowerCase()) ??
       matchUserPrefix(String(id)) ??
+      matchUserTokens(String(id)) ??
       id;
     if (next !== id) changed = true;
     return next;
