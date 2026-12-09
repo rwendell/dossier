@@ -58,7 +58,12 @@ import {
   trimResume,
   TRIM_PLANS,
 } from './one-page.js';
-import { buildBulletPrompt, buildGapPrompt, buildTailorPrompt } from './prompt.js';
+import {
+  buildAuditPrompt,
+  buildBulletPrompt,
+  buildGapPrompt,
+  buildTailorPrompt,
+} from './prompt.js';
 import { shouldRunGapPreflight } from './preflight.js';
 import { genericResumeBaseName } from './naming.js';
 import { resolveFontOverride } from './fonts.js';
@@ -93,6 +98,7 @@ export interface TailorRunOptions {
   open?: boolean;
   prompt?: boolean;
   preflight?: boolean;
+  audit?: boolean;
   debug?: boolean;
 }
 
@@ -285,7 +291,7 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
     throw new Error(`${error.message}${saved}`);
   }
 
-  const draft = generated.output as unknown as TailoredDraft;
+  let draft = generated.output as unknown as TailoredDraft;
   if (!draft.resume || typeof draft.resume !== 'object') {
     throw new Error('Model response is missing the "resume" object.');
   }
@@ -347,6 +353,22 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
     ? `${generated.provider.label} (${generated.model})`
     : `${generated.provider.label} (default model)`;
   console.log(`dossier: draft from ${providerLabel}`);
+
+  if (options.audit !== false && isInteractive()) {
+    const audited = await runAudit({
+      career,
+      job,
+      slug,
+      candidates,
+      draft,
+      base,
+      options,
+    });
+    if (audited) {
+      draft = audited;
+      writeResumeFiles(resumePath, tracePath, draft.resume, draft.trace);
+    }
+  }
 
   if (!options.noRender) {
     let measurer: PageMeasurer | null = null;
@@ -493,6 +515,167 @@ async function runGapPreflight({
       `dossier: gap analysis failed; continuing without it: ${(error as Error).message}`,
     );
   }
+}
+
+interface AuditFinding {
+  path?: string;
+  severity?: string;
+  issue?: string;
+  fix?: string;
+}
+
+interface AuditDraft {
+  findings?: AuditFinding[];
+  resume?: Resume;
+  trace?: Trace;
+}
+
+/**
+ * One interactive editorial pass over the generated draft. The auditor returns
+ * findings plus a corrected draft; the user can apply it, keep the original, or
+ * steer another pass.
+ */
+async function runAudit({
+  career,
+  job,
+  slug,
+  candidates,
+  draft,
+  base,
+  options,
+}: {
+  career: Career;
+  job: Job;
+  slug: string;
+  candidates: Candidate[];
+  draft: TailoredDraft;
+  base: string;
+  options: TailorRunOptions;
+}): Promise<TailoredDraft | null> {
+  let current = draft;
+  let steer = '';
+
+  for (let round = 0; round < 3; round += 1) {
+    const fallback = round === 0 ? null : current;
+    const prompt = buildAuditPrompt({
+      career,
+      job,
+      slug,
+      resume: current.resume,
+      trace: current.trace,
+      steer,
+    });
+    if (options.debug) {
+      writeRunLog(base, `.audit-prompt-${round + 1}.txt`, prompt);
+    }
+
+    let result;
+    try {
+      result = runAgentWithSpinner({
+        prompt,
+        agent: 'dossier-auditor',
+        title: `Audit: ${slug}`,
+        timeout: options.timeout ?? 10 * 60 * 1000,
+        cwd: getRuntimeDir(),
+        provider: options.provider,
+        model: options.model,
+        accept: (value) =>
+          Array.isArray(value?.findings) &&
+          typeof value?.resume === 'object' &&
+          value?.resume !== null &&
+          typeof value?.trace === 'object' &&
+          value?.trace !== null,
+      });
+    } catch (error) {
+      console.warn(
+        `dossier: audit failed; keeping the current draft: ${(error as Error).message}`,
+      );
+      return fallback;
+    }
+
+    if (options.debug && result.raw) {
+      writeRunLog(base, `.audit-output-${round + 1}.jsonl`, result.raw);
+    }
+
+    const audit = result.output as AuditDraft;
+    const findings: AuditFinding[] = (
+      Array.isArray(audit.findings) ? audit.findings : []
+    ).map((finding) =>
+      typeof finding === 'string' ? { issue: finding } : finding,
+    );
+    if (findings.length === 0) {
+      if (round === 0) {
+        console.log(`dossier: ${styles.ok('[ok]')} audit found no issues`);
+      } else {
+        console.log(
+          `dossier: ${styles.info('[info]')} audit found no further issues; keeping the last edits`,
+        );
+      }
+      return fallback;
+    }
+
+    console.log('dossier: audit findings:');
+    for (const finding of findings) {
+      const severity = finding.severity ? `[${finding.severity}] ` : '';
+      const path = finding.path ? `${finding.path}: ` : '';
+      console.log(`  - ${severity}${path}${finding.issue ?? ''}`);
+      if (finding.fix) console.log(`    ${styles.muted(finding.fix)}`);
+    }
+
+    const candidate: TailoredDraft = {
+      resume: audit.resume as Resume,
+      trace: audit.trace as Trace,
+    };
+    if (!candidate.resume.$schema) {
+      candidate.resume.$schema =
+        'https://raw.githubusercontent.com/jsonresume/resume-schema/master/schema.json';
+    }
+    normalizeNumberSpacing(candidate.resume);
+    normalizeThemePunctuation(candidate.resume);
+    normalizeTraceEvidence(candidate, career, candidates);
+
+    const check = await verifyTailoredResume({
+      resume: candidate.resume,
+      trace: candidate.trace,
+      career,
+      candidates,
+      checkStyle: false,
+    });
+    if (check.errors.length > 0) {
+      console.warn(
+        'dossier: audit edits failed verification; keeping the current draft',
+      );
+      for (const error of check.errors) console.warn(`  ${error}`);
+      return fallback;
+    }
+
+    const choice = await select({
+      message: 'Audit changes',
+      choices: [
+        { name: `Apply ${findings.length} fix(es)`, value: 'apply' },
+        { name: 'Steer the auditor', value: 'steer' },
+        { name: 'Keep the current draft', value: 'keep' },
+      ],
+      default: 'apply',
+      pageSize: 5,
+    });
+    if (choice === 'apply') {
+      console.log(`dossier: ${styles.ok('[ok]')} applied audit edits`);
+      return candidate;
+    }
+    if (choice === 'keep') return fallback;
+
+    steer = (
+      await input({
+        message: 'What should the auditor change?',
+        validate: (value) =>
+          value.trim().length > 0 || 'Enter a steer or choose Keep.',
+      })
+    ).trim();
+    current = candidate;
+  }
+
+  return current === draft ? null : current;
 }
 
 interface PendingGap {

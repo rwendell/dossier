@@ -28,6 +28,7 @@ Useful flags:
 | `--no-open` | Do not open the PDF |
 | `--no-prompt` | Skip the gap picker |
 | `--no-preflight` | Skip the pre-generation gap analysis |
+| `--no-audit` | Skip the interactive editorial audit |
 | `--debug` | Save the prompt and raw model output |
 
 ## Tailoring run
@@ -46,6 +47,15 @@ TTY or when `CI` is set. `DOSSIER_NO_SPINNER=1` disables it explicitly.
 `--debug` writes the prompt and raw model output to `<cache>/logs/`. The
 measurement scratch file stays in `<cache>/tailor/<slug>/`. These files never
 land in the output directory, and `dossier clean` removes them.
+
+## Audit pass
+
+After the draft passes evidence verification, an interactive `tailor` run asks
+the auditor to review it. The auditor reports redundancy, unsupported claims,
+weak bullets, and missing evidenced content. Apply its fixes, keep the current
+draft, or type a steer for another pass. The audit keeps the draft's size and
+trace coverage; edits that fail verification are discarded. Pass `--no-audit`
+to skip it.
 
 On WSL the PDF is handed to the Windows default handler (`wslview`, then
 PowerShell `Start-Process`, then `cmd /c start`). Shell aliases and functions are

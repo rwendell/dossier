@@ -7,6 +7,7 @@ const proseAgents = [
   'dossier-proposer.md',
   'dossier-answerer.md',
   'dossier-bullet-writer.md',
+  'dossier-auditor.md',
 ];
 
 describe('agent writing rules', () => {

@@ -4,6 +4,7 @@ import type { Job } from '../src/job/types.js';
 import { buildProposalPrompt } from '../src/proposal/prompt.js';
 import { buildAnswerPrompt } from '../src/answer/prompt.js';
 import {
+  buildAuditPrompt,
   buildBulletPrompt,
   buildGapPrompt,
   buildTailorPrompt,
@@ -304,5 +305,45 @@ describe('tailor prompt', () => {
     expect(prompt).toContain(
       'Do not analyze job requirements or report gaps',
     );
+  });
+});
+
+describe('audit prompt', () => {
+  const resume = {
+    basics: { summary: 'Software engineer.' },
+    work: [{ name: 'Example Co', highlights: ['Built a system.'] }],
+  };
+  const trace = {
+    bullets: [{ path: 'work[0].highlights[0]', evidence: ['example-delivery'] }],
+    requirements: [],
+    gaps: [],
+  };
+
+  it('includes the draft, trace, and no-growth instruction', () => {
+    const prompt = buildAuditPrompt({
+      career,
+      job,
+      slug: 'acme-engineer',
+      resume,
+      trace,
+    });
+    expect(prompt).toContain('<tailored_resume>');
+    expect(prompt).toContain('<resume_trace>');
+    expect(prompt).toContain('Do not grow the draft');
+    expect(prompt).not.toContain('<steer>');
+  });
+
+  it('passes the user steer to the auditor', () => {
+    const prompt = buildAuditPrompt({
+      career,
+      job,
+      slug: 'acme-engineer',
+      resume,
+      trace,
+      steer: 'Tighten the BluBracket summary.',
+    });
+    expect(prompt).toContain('<steer>');
+    expect(prompt).toContain('Tighten the BluBracket summary.');
+    expect(prompt).toContain("candidate's instruction");
   });
 });

@@ -59,7 +59,9 @@ Run `dossier <command> --help` for flags.
    prompts receive those summaries. Raw source and secret files stay local.
 3. Generated claims carry evidence ids. Dossier checks dates, numbers, and
    evidence coverage against those ids.
-4. Gap analysis is advisory. Dossier reports remaining gaps after it generates
+4. After drafting, an interactive audit checks redundancy, grounding, bullet
+   quality, and page fit. Apply its fixes, keep the draft, or steer another pass.
+5. Gap analysis is advisory. Dossier reports remaining gaps after it generates
    the resume, and the resume remains usable.
 
 ## Data locations

@@ -234,6 +234,7 @@ export const doctorCommand: CommandModule = {
       'dossier-tailor.md',
       'dossier-scout.md',
       'dossier-bullet-writer.md',
+      'dossier-auditor.md',
     ];
     const agentInstalled = requiredAgents.every((file) =>
       existsSync(`${agentsDir}/${file}`),

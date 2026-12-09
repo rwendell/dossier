@@ -22,6 +22,7 @@ interface TailorArgs {
   noOpen?: boolean;
   noPrompt?: boolean;
   noPreflight?: boolean;
+  noAudit?: boolean;
   debug?: boolean;
 }
 
@@ -120,6 +121,11 @@ export const tailorCommand: CommandModule<object, TailorArgs> = {
         describe: 'Skip the pre-generation gap analysis',
         default: false,
       })
+      .option('no-audit', {
+        type: 'boolean',
+        describe: 'Skip the interactive editorial audit',
+        default: false,
+      })
       .option('debug', {
         type: 'boolean',
         describe: 'Save the prompt and raw OpenCode output',
@@ -147,6 +153,7 @@ export const tailorCommand: CommandModule<object, TailorArgs> = {
       open: argv.noOpen ? false : argv.open,
       prompt: !argv.noPrompt,
       preflight: !argv.noPreflight,
+      audit: !argv.noAudit,
       debug: argv.debug,
     });
   },

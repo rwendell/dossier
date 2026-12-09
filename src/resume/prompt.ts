@@ -7,6 +7,7 @@ import {
   codeSignalsSections,
   promptCareer,
 } from '../prompt/shared.js';
+import type { Resume, Trace } from './types.js';
 
 export interface TailorPromptInput {
   career: Career;
@@ -294,4 +295,90 @@ export function buildBulletPrompt({
     `The candidate's baseline summary is: ${career.summary || '(none)'}`,
     'For each item, write 2-3 concrete resume bullet options. Return the JSON object described in your system prompt. Output JSON only.',
   ].join('\n');
+}
+
+export interface AuditPromptInput {
+  career: Career;
+  job: Job;
+  slug: string;
+  resume: Resume;
+  trace: Trace;
+  steer?: string;
+}
+
+export function buildAuditPrompt({
+  career,
+  job,
+  slug,
+  resume,
+  trace,
+  steer,
+}: AuditPromptInput): string {
+  const sections: string[] = [
+    '<application>',
+    `company: ${job.company || '(not provided)'}`,
+    `title: ${job.title}`,
+    `url: ${job.url || '(not provided)'}`,
+    `slug: ${slug}`,
+    '</application>',
+    '',
+    '<job_description>',
+    job.body || job.title,
+    '</job_description>',
+  ];
+
+  if (job.details && Object.keys(job.details).length > 0) {
+    sections.push(
+      '',
+      '<job_details>',
+      stringifyYaml(job.details).trim(),
+      '</job_details>',
+    );
+  }
+
+  sections.push(
+    '',
+    '<career>',
+    stringifyYaml(promptCareer(career)).trim(),
+    '</career>',
+  );
+
+  const confirmedFacts = activeConfirmedFacts(career);
+  if (confirmedFacts.length > 0) {
+    sections.push(
+      '',
+      '<confirmed_facts>',
+      stringifyYaml(confirmedFacts).trim(),
+      '</confirmed_facts>',
+    );
+  }
+
+  sections.push(
+    '',
+    '<tailored_resume>',
+    JSON.stringify(resume, null, 2),
+    '</tailored_resume>',
+    '',
+    '<resume_trace>',
+    JSON.stringify(trace, null, 2),
+    '</resume_trace>',
+  );
+
+  const writtenSteer = String(steer ?? '').trim();
+  if (writtenSteer) {
+    sections.push('', '<steer>', writtenSteer, '</steer>');
+  }
+
+  sections.push(
+    '',
+    'Audit the tailored resume against the job description and the career fact bank. Report concrete issues in `findings` and return the full corrected `resume` and `trace` in the same shape.',
+    'Never invent facts, employers, titles, dates, metrics, technologies, or scope. Preserve trace evidence and keep trace coverage complete; every work or project highlight needs a trace bullet.',
+    'Delete or merge weak content instead of adding. Do not grow the draft; the command trims to one page.',
+    writtenSteer
+      ? '`<steer>` is the candidate\'s instruction for this pass. Apply it where it does not conflict with the truth rules.'
+      : '',
+    'If nothing needs changing, return an empty findings array and the resume and trace unchanged. Return JSON only.',
+  );
+
+  return sections.join('\n');
 }
