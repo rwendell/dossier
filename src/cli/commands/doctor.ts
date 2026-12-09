@@ -18,7 +18,10 @@ import {
   privateCareerFile,
   freelanceFile,
 } from '../../config/paths.js';
-import { loadConfirmedFacts } from '../../evidence/confirmed.js';
+import {
+  isNoteClaim,
+  loadConfirmedFacts,
+} from '../../evidence/confirmed.js';
 import {
   fallbackFontsInstalled,
   getFontDir,
@@ -262,6 +265,17 @@ export const doctorCommand: CommandModule = {
         ? `${confirmedFacts.length} saved · ${styles.path(getConfirmedFactsFile())}`
         : 'none',
     );
+    const instructionClaims = confirmedFacts.filter(
+      (fact) => fact.target !== 'acknowledged' && isNoteClaim(fact.text),
+    );
+    if (instructionClaims.length > 0) {
+      check(
+        'fact claims',
+        false,
+        `${instructionClaims.length} read like notes, not claims; skipped at load`,
+        false,
+      );
+    }
 
     if (existsSync(agentsDir)) {
       const agents = readdirSync(agentsDir).filter((file) =>

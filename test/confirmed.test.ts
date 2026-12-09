@@ -13,6 +13,7 @@ import {
 } from '../src/evidence/confirmed.js';
 import { ensureConfirmedSkills } from '../src/resume/skills.js';
 import { buildEvidenceMap } from '../src/evidence/verify.js';
+import { activeConfirmedFacts } from '../src/prompt/shared.js';
 
 describe('confirmed facts', () => {
   it('saves selected gaps, deduplicates, and loads them again', () => {
@@ -72,6 +73,100 @@ describe('confirmed facts', () => {
       );
       expect(result.added[0]?.requirement).toContain('High agency:');
       expect(result.added[0]?.description).toContain('unclear owner');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('treats an internal note as an acknowledgement', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dossier-confirmed-'));
+    const path = join(dir, 'confirmed-facts.json');
+    try {
+      const result = addConfirmedGaps(
+        [
+          {
+            text: 'I want this under the summary section',
+            requirement: 'Strong communication skills',
+            target: 'role:northern-trust',
+          },
+        ],
+        { path },
+      );
+      expect(result.added[0]?.target).toBe('acknowledged');
+      expect(result.added[0]?.text).toBe('Strong communication skills');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('records a skip answer as an acknowledgement, not a claim', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dossier-confirmed-'));
+    const path = join(dir, 'confirmed-facts.json');
+    try {
+      const result = addConfirmedGaps(
+        [
+          {
+            text: 'It was a frontend dev role, we can skip adding this one as an actual bullet',
+            requirement:
+              'Understanding of web development principles and basic web infrastructure (HTTP/HTTPS, headers, cookies, DNS)',
+            description:
+              'It was a frontend dev role, we can skip adding this one as an actual bullet',
+            target: 'role:blubracket',
+          },
+        ],
+        { path },
+      );
+      expect(result.added[0]?.target).toBe('acknowledged');
+      expect(result.added[0]?.text).toContain('Understanding of web development');
+      expect(result.added[0]?.skills).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps a stored note out of role bullets and prompts', () => {
+    const career = CareerSchema.parse({
+      roles: [{ id: 'blubracket', company: 'BluBracket' }],
+    });
+    attachConfirmedFacts(career, [
+      {
+        id: 'frontend-role',
+        text: 'I want this under the summary section',
+        requirement:
+          'Understanding of web development principles and basic web infrastructure',
+        description:
+          'It was a frontend dev role, we can skip adding this one as an actual bullet',
+        skills: ['frontend'],
+        target: 'role:blubracket',
+        source: 'user-confirmed',
+      },
+    ]);
+    applyConfirmedTargets(career);
+
+    expect(career.roles[0]?.achievements).toEqual([]);
+    expect(activeConfirmedFacts(career)).toEqual([]);
+    expect(
+      confirmedGapResolved(
+        'Understanding of web development principles and basic web infrastructure',
+        career.confirmed,
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps plural-voice claims as claims', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dossier-confirmed-'));
+    const path = join(dir, 'confirmed-facts.json');
+    try {
+      const result = addConfirmedGaps(
+        [
+          {
+            text: 'We migrated the platform to Azure',
+            target: 'role:northern-trust',
+          },
+        ],
+        { path },
+      );
+      expect(result.added[0]?.target).toBe('role:northern-trust');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -85,7 +85,8 @@ For role, project, and summary targets, describe what you actually did. Dossier
 generates bullet options; pick one, edit your own, or use your description as
 written. The original job requirement is stored separately as `requirement`, so
 the selected bullet is rewritten as your experience instead of copied from the
-job post.
+job post. If the answer reads like a note to yourself rather than a claim, Dossier
+records the gap as acknowledged instead of creating a bullet.
 
 For project or role targets, the model merges a new detail into an existing
 highlight when the feature is already covered. It preserves the existing unique

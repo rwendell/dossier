@@ -86,25 +86,39 @@ export function addConfirmedGaps(
     const input = typeof gap === 'string' ? { text: gap } : gap;
     const text = String(input.text ?? '').trim();
     if (!text) continue;
-    const key = normalize(text);
+    const declined =
+      String(input.target || 'skills').trim() !== 'acknowledged' &&
+      (isNoteClaim(text) || isSkipInstruction(input.description));
+    // A decline is not a claim: record the gap as acknowledged so it stays
+    // resolved without injecting the instruction as a resume bullet.
+    const claim = declined ? String(input.requirement || text).trim() : text;
+    const key = normalize(claim);
     if (existing.has(key)) continue;
 
     const fact: ConfirmedFact = {
-      id: uniqueId(text, facts),
-      text,
+      id: uniqueId(claim, facts),
+      text: claim,
       requirement: String(input.requirement ?? text).trim(),
-      ...(input.description?.trim()
-        ? { description: input.description.trim() }
-        : {}),
-      ...(input.justification?.trim()
-        ? { justification: input.justification.trim() }
-        : {}),
-      skills: cleanSkills(input.skills ?? keywords(text)),
-      target: String(input.target || 'skills').trim(),
+      skills: declined ? [] : cleanSkills(input.skills ?? keywords(claim)),
+      target: declined
+        ? 'acknowledged'
+        : String(input.target || 'skills').trim(),
       source: 'user-confirmed',
       addedAt: now.toISOString(),
       ...(job ? { job } : {}),
     };
+    if (declined) {
+      fact.justification = String(
+        input.description || input.justification || text,
+      ).trim();
+    } else {
+      if (input.description?.trim()) {
+        fact.description = input.description.trim();
+      }
+      if (input.justification?.trim()) {
+        fact.justification = input.justification.trim();
+      }
+    }
     facts.push(fact);
     added.push(fact);
     existing.add(key);
@@ -122,12 +136,13 @@ export function attachConfirmedFacts(
   career: Career,
   facts = loadConfirmedFacts(),
 ): ConfirmedFact[] {
-  const merged = [...career.confirmed];
+  const merged = [...career.confirmed].map(noteAsAcknowledged);
   const seen = new Set(merged.map((fact) => normalize(fact.text)));
   for (const fact of facts) {
-    const key = normalize(fact.text);
+    const entry = noteAsAcknowledged(fact);
+    const key = normalize(entry.text);
     if (seen.has(key)) continue;
-    merged.push(fact);
+    merged.push(entry);
     seen.add(key);
   }
   career.confirmed = merged;
@@ -218,6 +233,71 @@ export function confirmedGapResolved(
       return target.includes(value) || value.includes(target);
     });
   });
+}
+
+/**
+ * A free-text answer that declines the gap ("skip this", "already covered")
+ * is not a claim about the candidate's work.
+ */
+export function isSkipInstruction(value: unknown): boolean {
+  return SKIP_INSTRUCTION.test(String(value ?? '').trim());
+}
+
+/**
+ * Resume claims are written as implied-first-person achievements ("Led...",
+ * "Built..."). Internal notes talk to the tool or the author: expletive
+ * openers, first/second person, instructions, or resume vocabulary.
+ */
+export function looksLikeNote(value: unknown): boolean {
+  const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+  if (!text) return false;
+  let score = 0;
+  if (NOTE_EXPLETIVE.test(text)) score += 2;
+  if (NOTE_LABEL.test(text)) score += 2;
+  if (NOTE_INSTRUCTION.test(text)) score += 2;
+  if (NOTE_META.test(text)) score += 1;
+  if (NOTE_OPENERS.test(text)) score += 1;
+  if (NOTE_PERSON.test(text)) score += 1;
+  if (NOTE_ASIDE.test(text)) score += 1;
+  return score >= 2;
+}
+
+/** True when a stored text is a note rather than a resume claim. */
+export function isNoteClaim(value: unknown): boolean {
+  return isSkipInstruction(value) || looksLikeNote(value);
+}
+
+const SKIP_INSTRUCTION =
+  /(?:^skip[.!]?$|\b(?:(?:we|you|i) can (?:just )?skip|skip (?:adding|this|it|that|the)|(?:don'?t|do not|no need to) add|no (?:new )?bullet|already (?:listed|covered|in the (?:resume|summary))|leave (?:this|it) out|omit (?:this|it))\b)/i;
+
+const NOTE_EXPLETIVE =
+  /^(?:it|this|that|these|those) (?:was|is|are|were|has|have|had|will|would|should|could)\b/i;
+const NOTE_LABEL = /^(?:note|todo|reminder)\b/i;
+const NOTE_INSTRUCTION =
+  /\b(?:can|could|should|would) (?:just )?(?:skip|add|use|drop|ignore|leave)\b|\b(?:make sure|take a look|have a look|just want|i want|don'?t forget|do not forget|let'?s)\b/i;
+const NOTE_META =
+  /\b(?:this|that|the|actual|new) (?:resume|bullet|summary)(?=$|[.,;:!?)])|\bskill bank\b/i;
+const NOTE_OPENERS =
+  /^(?:again|also|already|note|todo|reminder|skip|add|make|check|see|take|remember|don'?t|do not)\b/i;
+const NOTE_PERSON = /\b(?:i|we|my|our|me|us|you|your)\b/i;
+const NOTE_ASIDE =
+  /\([^)]*\b(?:i|we|my|our|you|see|check|look|want|sure)\b[^)]*\)/i;
+
+/**
+ * Turn a stored note back into an acknowledgement so it resolves its gap
+ * without being injected into a role or project as a bullet.
+ */
+function noteAsAcknowledged(fact: ConfirmedFact): ConfirmedFact {
+  if (fact.target === 'acknowledged' || !isNoteClaim(fact.text)) {
+    return fact;
+  }
+  return {
+    ...fact,
+    text: String(fact.requirement || fact.text).trim(),
+    target: 'acknowledged',
+    skills: [],
+    justification: fact.justification ?? fact.description ?? fact.text,
+  };
 }
 
 function uniqueId(text: string, facts: ConfirmedFact[]): string {

@@ -23,6 +23,7 @@ import {
   applyConfirmedTargets,
   attachConfirmedFacts,
   filterUnresolvedGaps,
+  isSkipInstruction,
   suggestSkillKeywords,
 } from '../evidence/confirmed.js';
 import type { Candidate } from '../evidence/verify.js';
@@ -559,6 +560,10 @@ async function promptForGaps({
         message: `What did you actually do for "${shorten(gap)}"? (leave blank to write the claim yourself)`,
         default: '',
       });
+      if (isSkipInstruction(description)) {
+        pending.push({ gap, target: 'acknowledged' });
+        continue;
+      }
       pending.push({ gap, target, description: description.trim() });
     }
 
