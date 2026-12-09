@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { CareerSchema } from '../src/career/schema.js';
 import { buildExperienceYears } from '../src/evidence/verify.js';
 import {
+  appendAchievement,
   collectUnusedAchievements,
   trimResume,
 } from '../src/resume/one-page.js';
@@ -286,6 +287,47 @@ describe('resume trace and one-page helpers', () => {
     const unused = collectUnusedAchievements(career, trace);
     expect(unused).toHaveLength(1);
     expect(unused[0]?.achievement.id).toBe('example-docs');
+  });
+
+  it('skips a fill achievement the role already covers', () => {
+    const draft: Resume = {
+      work: [
+        {
+          name: 'Example Co',
+          highlights: [
+            'Implemented Jest and Cypress testing suites, including real-time browser tests, to improve feature reliability and UI performance across staging and production.',
+          ],
+        },
+      ],
+    };
+    const draftTrace: Trace = {
+      bullets: [
+        { path: 'work[0].highlights[0]', evidence: ['example-delivery'] },
+      ],
+    };
+    const role = career.roles[0]!;
+
+    expect(
+      appendAchievement(draft, draftTrace, {
+        role,
+        achievement: {
+          id: 'example-cypress',
+          text: 'Wrote real-time browser tests using Cypress, ensuring end-to-end application stability',
+        },
+      }),
+    ).toBeNull();
+    expect(draft.work![0]!.highlights).toHaveLength(1);
+
+    expect(
+      appendAchievement(draft, draftTrace, {
+        role,
+        achievement: {
+          id: 'example-docs',
+          text: 'Produced maintenance guides and troubleshooting documentation for support handoffs',
+        },
+      }),
+    ).toEqual({ index: 0, path: 'work[0].highlights[1]' });
+    expect(draft.work![0]!.highlights).toHaveLength(2);
   });
 });
 

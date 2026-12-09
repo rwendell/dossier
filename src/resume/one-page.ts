@@ -142,6 +142,12 @@ export function appendAchievement(
     .trim();
   if (!text) return null;
 
+  // shortcut: token overlap catches paraphrased duplicates only when the
+  // shared terms dominate the new bullet; the audit pass covers the rest.
+  if ((job.highlights ?? []).some((highlight) => overlaps(highlight, text))) {
+    return null;
+  }
+
   job.highlights.push(text);
   const path = `work[${index}].highlights[${job.highlights.length - 1}]`;
   if (!Array.isArray(trace.bullets)) trace.bullets = [];
@@ -178,6 +184,43 @@ function normalize(value: unknown): string {
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 }
+
+function overlaps(existing: string, next: string): boolean {
+  const nextTokens = contentTokens(next);
+  if (nextTokens.size === 0) return false;
+  const existingTokens = contentTokens(existing);
+  let shared = 0;
+  for (const token of nextTokens) {
+    if (existingTokens.has(token)) shared += 1;
+  }
+  return shared / nextTokens.size >= 0.5;
+}
+
+function contentTokens(value: string): Set<string> {
+  return new Set(
+    normalize(value)
+      .split(' ')
+      .filter((word) => word.length > 3 && !FILL_STOPWORDS.has(word)),
+  );
+}
+
+const FILL_STOPWORDS = new Set([
+  'with',
+  'from',
+  'that',
+  'this',
+  'into',
+  'across',
+  'including',
+  'their',
+  'there',
+  'using',
+  'over',
+  'under',
+  'while',
+  'when',
+  'where',
+]);
 
 function trimTrace(trace: Trace, resume: Resume): boolean {
   let changed = false;
