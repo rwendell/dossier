@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findTextStyleWarnings } from '../src/text/style.js';
+import { wrapText } from '../src/util/style.js';
 
 describe('findTextStyleWarnings', () => {
   it('flags AI-fingerprint vocabulary', () => {
@@ -35,5 +36,19 @@ describe('findTextStyleWarnings', () => {
         'proposal',
       ),
     ).toEqual([]);
+  });
+});
+
+describe('wrapText', () => {
+  it('wraps at word boundaries', () => {
+    expect(wrapText('one two three four', 9)).toEqual([
+      'one two',
+      'three',
+      'four',
+    ]);
+  });
+
+  it('handles empty text', () => {
+    expect(wrapText('', 20)).toEqual(['']);
   });
 });

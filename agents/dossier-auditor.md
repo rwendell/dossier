@@ -34,7 +34,8 @@ These rules override every stylistic consideration:
 
 ## Audit checklist
 
-Report each issue that matters to a reader or a hiring system:
+Report each issue that matters to a reader or a hiring system. Report at most
+six findings, highest impact first. Combine related issues into one finding.
 
 - Redundancy: a role summary repeating one of its highlights, two highlights
   covering the same feature, the summary restating a role summary, or skills
@@ -52,10 +53,11 @@ Report each issue that matters to a reader or a hiring system:
 - Fit: the command trims to one page. Do not grow the draft; merge or delete
   before adding, and remove content of lower value.
 
-Findings are shown to the candidate. Make each one specific: use the JSON path
-(`work[1].summary`, `work[1].highlights[0]`, `basics.summary`,
-`skills[2].keywords`), a severity of `high`, `medium`, or `low`, the problem, and
-the fix.
+Findings are shown to the candidate. Put the JSON path in `path` so the CLI
+can resolve it (`work[1].highlights[0]`, `basics.summary`,
+`skills[2].keywords`). In `issue` and `fix`, name the location in plain language
+("the BluBracket summary", "the first BluBracket highlight"), not by JSON path.
+Give a severity of `high`, `medium`, or `low`, the problem, and the fix.
 
 ## Cringelinter pass
 

@@ -39,11 +39,13 @@ import { slugify } from '../util/slug.js';
 import { openFile } from '../util/open-file.js';
 import { writeRunLog } from '../util/run-log.js';
 import { withSpinnerAsync } from '../util/spinner.js';
-import { styles } from '../util/style.js';
+import { styles, pc, wrapText } from '../util/style.js';
 import {
   applyProfileToCareer,
   loadUpworkProfile,
 } from '../upwork/profile.js';
+import type { AuditDraft, AuditFinding } from './audit.js';
+import { findingLocation } from './audit.js';
 import { applyBasicsUrlPolicy } from './basics.js';
 import {
   normalizeNumberSpacing,
@@ -517,19 +519,6 @@ async function runGapPreflight({
   }
 }
 
-interface AuditFinding {
-  path?: string;
-  severity?: string;
-  issue?: string;
-  fix?: string;
-}
-
-interface AuditDraft {
-  findings?: AuditFinding[];
-  resume?: Resume;
-  trace?: Trace;
-}
-
 /**
  * One interactive editorial pass over the generated draft. The auditor returns
  * findings plus a corrected draft; the user can apply it, keep the original, or
@@ -614,18 +603,11 @@ async function runAudit({
       return fallback;
     }
 
-    console.log('dossier: audit findings:');
-    for (const finding of findings) {
-      const severity = finding.severity ? `[${finding.severity}] ` : '';
-      const path = finding.path ? `${finding.path}: ` : '';
-      console.log(`  - ${severity}${path}${finding.issue ?? ''}`);
-      if (finding.fix) console.log(`    ${styles.muted(finding.fix)}`);
-    }
-
     const candidate: TailoredDraft = {
       resume: audit.resume as Resume,
       trace: audit.trace as Trace,
     };
+    printAuditFindings(findings, candidate.resume);
     if (!candidate.resume.$schema) {
       candidate.resume.$schema =
         'https://raw.githubusercontent.com/jsonresume/resume-schema/master/schema.json';
@@ -652,7 +634,10 @@ async function runAudit({
     const choice = await select({
       message: 'Audit changes',
       choices: [
-        { name: `Apply ${findings.length} fix(es)`, value: 'apply' },
+        {
+          name: `Apply ${findings.length} ${findings.length === 1 ? 'fix' : 'fixes'}`,
+          value: 'apply',
+        },
         { name: 'Steer the auditor', value: 'steer' },
         { name: 'Keep the current draft', value: 'keep' },
       ],
@@ -676,6 +661,69 @@ async function runAudit({
   }
 
   return current === draft ? null : current;
+}
+
+function printAuditFindings(findings: AuditFinding[], resume: Resume): void {
+  const width = Math.max(
+    60,
+    Math.min((process.stdout as { columns?: number }).columns ?? 100, 100),
+  );
+  const rank = new Map([
+    ['high', 0],
+    ['medium', 1],
+    ['low', 2],
+  ]);
+  const sorted = [...findings].sort(
+    (a, b) =>
+      (rank.get(String(a.severity).toLowerCase()) ?? 3) -
+      (rank.get(String(b.severity).toLowerCase()) ?? 3),
+  );
+  const counts = new Map<string, number>();
+  for (const finding of findings) {
+    const severity = String(finding.severity ?? '').toLowerCase() || 'note';
+    counts.set(severity, (counts.get(severity) ?? 0) + 1);
+  }
+  const summary = [...counts]
+    .sort(([a], [b]) => (rank.get(a) ?? 3) - (rank.get(b) ?? 3))
+    .map(([severity, count]) => `${count} ${severity}`)
+    .join(', ');
+  console.log(
+    `dossier: ${styles.heading('audit findings')}: ${findings.length}${
+      summary ? ` ${styles.muted(`(${summary})`)}` : ''
+    }`,
+  );
+
+  const indent = '     ';
+  for (const [index, finding] of sorted.entries()) {
+    const where = findingLocation(finding.path, resume);
+    const title = where ? ` ${styles.label(where)}` : '';
+    const number = pc.bold(pc.cyan(`${index + 1}.`));
+    console.log('');
+    console.log(`  ${number} ${severityBadge(finding.severity)}${title}`);
+    for (const line of wrapText(finding.issue ?? '', width - indent.length)) {
+      if (line) console.log(`${indent}${line}`);
+    }
+    if (finding.fix) {
+      const prefix = pc.bold(pc.cyan('Fix:'));
+      const lines = wrapText(finding.fix, width - indent.length - 5);
+      for (const [lineIndex, line] of lines.entries()) {
+        console.log(
+          lineIndex === 0
+            ? `${indent}${prefix} ${line}`
+            : `${indent}     ${line}`,
+        );
+      }
+    }
+  }
+  console.log('');
+}
+
+function severityBadge(severity: string | undefined): string {
+  const value = String(severity ?? '').toLowerCase();
+  if (value === 'high') return pc.bold(pc.red('[high]'));
+  if (value === 'medium') return pc.bold(pc.yellow('[medium]'));
+  if (value === 'low') return pc.bold(pc.cyan('[low]'));
+  return value ? pc.bold(`[${value}]`) : '';
 }
 
 interface PendingGap {

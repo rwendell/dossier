@@ -371,7 +371,7 @@ export function buildAuditPrompt({
 
   sections.push(
     '',
-    'Audit the tailored resume against the job description and the career fact bank. Report concrete issues in `findings` and return the full corrected `resume` and `trace` in the same shape.',
+    'Audit the tailored resume against the job description and the career fact bank. Report concrete issues in `findings` and return the full corrected `resume` and `trace` in the same shape. Report at most six findings, highest impact first, and combine related issues.',
     'Never invent facts, employers, titles, dates, metrics, technologies, or scope. Preserve trace evidence and keep trace coverage complete; every work or project highlight needs a trace bullet.',
     'Delete or merge weak content instead of adding. Do not grow the draft; the command trims to one page.',
     writtenSteer
