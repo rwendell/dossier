@@ -135,6 +135,8 @@ function displaySkill(value: string): string {
     .filter(Boolean)
     .map((word) => {
       const lower = word.toLowerCase();
+      const display = DISPLAY_NAMES.get(lower);
+      if (display) return display;
       if (ACRONYMS.has(lower)) return lower.toUpperCase();
       return `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
     })
@@ -231,6 +233,17 @@ const GENERIC_SKILL_TERMS = new Set([
   'back end',
   'full stack',
   'fullstack',
+]);
+
+const DISPLAY_NAMES = new Map([
+  ['graphql', 'GraphQL'],
+  ['github', 'GitHub'],
+  ['javascript', 'JavaScript'],
+  ['typescript', 'TypeScript'],
+  ['postgresql', 'PostgreSQL'],
+  ['mysql', 'MySQL'],
+  ['sqlite', 'SQLite'],
+  ['ios', 'iOS'],
 ]);
 
 const ACRONYMS = new Set([

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CareerSchema } from '../src/career/schema.js';
 import {
+  ensureConfirmedSkills,
   excludedSkillSet,
   filterExcludedSkills,
 } from '../src/resume/skills.js';
@@ -53,5 +54,26 @@ describe('skill specificity filter', () => {
 
     expect(excluded.has('observability')).toBe(true);
     expect(excluded.has('legacy only')).toBe(true);
+  });
+
+  it('keeps mixed-case technology names when adding confirmed skills', () => {
+    const confirmed = CareerSchema.parse({
+      confirmed: [
+        {
+          id: 'graphql',
+          text: 'GraphQL and Relay',
+          skills: ['graphql', 'relay'],
+          target: 'skills',
+        },
+      ],
+    });
+    const resume: Resume = {
+      skills: [{ name: 'Tools & Practices', keywords: [] }],
+    };
+
+    expect(ensureConfirmedSkills(resume, confirmed)).toEqual([
+      'GraphQL',
+      'Relay',
+    ]);
   });
 });
