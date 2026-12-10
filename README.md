@@ -41,15 +41,15 @@ cache.
 
 Dossier calls model APIs directly. OpenRouter is the default backend and
 provides web search and fetch as server tools. OpenCode Go is supported for
-agents that do not use tools, such as the auditor and bullet writer.
+agents that do not use tools, such as the auditor and bullet writer. OpenCode Go
+direct calls use a Console API key, not the TUI sign-in.
 
 ```bash
 export OPENROUTER_API_KEY="..."
 export OPENCODE_API_KEY="..."   # optional
 ```
 
-OpenCode and Pi CLI backends remain available for development with
-`--harness opencode` or `--harness pi`; they are not required.
+`dossier doctor` checks the configured keys.
 
 ## Commands
 

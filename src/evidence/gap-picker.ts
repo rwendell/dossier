@@ -1,6 +1,6 @@
 import { checkbox, input } from '@inquirer/prompts';
 import type { Career } from '../career/schema.js';
-import { displayPath, getRuntimeDir } from '../config/paths.js';
+import { displayPath } from '../config/paths.js';
 import type { Job } from '../job/types.js';
 import { runAgentWithSpinner } from '../llm/providers.js';
 import { buildGapPrompt } from '../resume/prompt.js';
@@ -52,7 +52,6 @@ export async function runGapPreflight({
       agent: 'dossier-scout',
       title: `Gap analysis: ${slug}`,
       timeout: timeout ?? 10 * 60 * 1000,
-      cwd: getRuntimeDir(),
       provider,
       model,
       accept: (value) => Array.isArray(value?.gaps),

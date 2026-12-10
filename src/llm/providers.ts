@@ -1,11 +1,6 @@
 import { loadAgentSpec } from './agent-spec.js';
-import {
-  getHarnessAdapter,
-  resolveHarness,
-  type AgentSpec,
-  type HarnessName,
-  type LlmStats,
-} from './harness.js';
+import { runDirect } from './direct.js';
+import type { AgentSpec, LlmStats } from './runner.js';
 import { createSpinner } from '../util/spinner.js';
 
 export const DEFAULT_OPENCODE_MODEL =
@@ -63,7 +58,6 @@ export interface RunAgentResult {
   raw: string;
   stats: LlmStats | null;
   attempts: LlmAttempt[];
-  harness: HarnessName;
 }
 
 export interface RunAgentOptions {
@@ -71,10 +65,8 @@ export interface RunAgentOptions {
   agent: string;
   title?: string;
   timeout?: number;
-  cwd: string;
   provider?: string;
   model?: string;
-  harness?: string;
   accept?: (value: Record<string, unknown>) => boolean;
   onAttempt?: (event: {
     phase: 'start' | 'failed' | 'succeeded';
@@ -115,21 +107,18 @@ export function resolveProviderChain({
   );
 
   if (requested === 'auto') {
-    if (model) return [createTarget('opencode', model)];
+    if (model) {
+      const name: Exclude<ProviderName, 'auto'> = model.startsWith(
+        'opencode-go/',
+      )
+        ? 'go'
+        : model.startsWith('opencode/')
+          ? 'opencode'
+          : 'openrouter';
+      return [createTarget(name, normalizeModelForProvider(name, model))];
+    }
 
-    return [
-      ...openRouterChain(),
-      createTarget(
-        'go',
-        process.env.OPENCODE_GO_MODEL
-          ? normalizeModelForProvider('go', process.env.OPENCODE_GO_MODEL)
-          : DEFAULT_GO_MODEL,
-      ),
-      createTarget(
-        'opencode',
-        process.env.OPENCODE_MODEL || DEFAULT_OPENCODE_MODEL,
-      ),
-    ];
+    return openRouterChain();
   }
 
   if (requested === 'openrouter' && !model) {
@@ -165,17 +154,12 @@ export async function runAgent({
   agent,
   title,
   timeout = 10 * 60 * 1000,
-  cwd,
   provider,
   model,
-  harness: harnessOption,
   accept,
   onAttempt,
 }: RunAgentOptions): Promise<RunAgentResult> {
-  const harness = resolveHarness(harnessOption);
-  const adapter = getHarnessAdapter(harness);
-  adapter.prepare?.(cwd);
-  const agentSpec = harness === 'opencode' ? null : loadAgentSpec(agent);
+  const agentSpec = loadAgentSpec(agent);
   const chain = resolveProviderChain({ provider, model });
   const attempts: LlmAttempt[] = [];
   let lastRaw = '';
@@ -198,15 +182,13 @@ export async function runAgent({
     const spec: AgentSpec = {
       agent,
       prompt,
-      systemPrompt: agentSpec?.systemPrompt ?? '',
+      systemPrompt: agentSpec.systemPrompt,
       model: target.model,
       title,
       timeout: targetTimeout,
-      cwd,
-      tools: agentSpec?.tools ?? null,
-      maxTurns: agentSpec?.maxTurns,
+      tools: agentSpec.tools,
     };
-    const result = await adapter.run(spec);
+    const result = await runDirect(spec);
     const raw = result.stdout;
     if (raw) lastRaw = raw;
     const stderr = result.stderr;
@@ -268,7 +250,6 @@ export async function runAgent({
       raw,
       stats,
       attempts,
-      harness,
     };
   }
 
@@ -375,7 +356,7 @@ function formatFailure(attempts: LlmAttempt[]): string {
     lines.push(`  ${index + 1}. ${attempt.label}: ${attempt.reason}`);
   });
   lines.push(
-    'Pass --provider opencode|go|openrouter and --harness direct|opencode|pi to force one, or set DOSSIER_LLM_PROVIDER / DOSSIER_HARNESS.',
+    'Pass --provider opencode|go|openrouter to force one, or set DOSSIER_LLM_PROVIDER.',
   );
   return lines.join('\n');
 }

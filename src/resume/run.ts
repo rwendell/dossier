@@ -11,7 +11,6 @@ import { loadConfig } from '../config/config.js';
 import {
   displayPath,
   getCacheDir,
-  getRuntimeDir,
   getPrecursorDir,
   getTraceDir,
   precursorPathFor,
@@ -255,7 +254,6 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
       agent: 'dossier-tailor',
       title: `Tailor: ${slug}`,
       timeout: options.timeout ?? 10 * 60 * 1000,
-      cwd: getRuntimeDir(),
       provider: options.provider,
       model: options.model,
       accept: (value) => {
@@ -472,7 +470,6 @@ async function runGapPreflight({
       agent: 'dossier-scout',
       title: `Gap analysis: ${slug}`,
       timeout: options.timeout ?? 10 * 60 * 1000,
-      cwd: getRuntimeDir(),
       provider: options.provider,
       model: options.model,
       accept: (value) => Array.isArray(value?.gaps),
@@ -562,7 +559,6 @@ async function runAudit({
         agent: 'dossier-auditor',
         title: `Audit: ${slug}`,
         timeout: options.timeout ?? 10 * 60 * 1000,
-        cwd: getRuntimeDir(),
         provider: options.provider,
         model: options.model,
         accept: (value) =>
@@ -921,7 +917,6 @@ async function generateBulletOptions({
       agent: 'dossier-bullet-writer',
       title: 'Bullet options',
       timeout: options.timeout ?? 10 * 60 * 1000,
-      cwd: getRuntimeDir(),
       provider: options.provider,
       model: options.model,
       accept: (value) => Array.isArray(value?.bullets),

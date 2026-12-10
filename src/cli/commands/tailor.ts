@@ -128,7 +128,7 @@ export const tailorCommand: CommandModule<object, TailorArgs> = {
       })
       .option('debug', {
         type: 'boolean',
-        describe: 'Save the prompt and raw harness output',
+        describe: 'Save the prompt and raw model output',
         default: false,
       }),
   handler: async (argv) => {

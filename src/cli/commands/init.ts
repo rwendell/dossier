@@ -21,8 +21,6 @@ import {
   privateCareerFile,
 } from '../../config/paths.js';
 import { installExamples } from '../../examples.js';
-import { ensureAgents } from '../../llm/agents.js';
-import { resolveHarness } from '../../llm/harness.js';
 
 interface InitArgs {
   from?: string;
@@ -88,7 +86,6 @@ export const initCommand: CommandModule<object, InitArgs> = {
     );
     mkdirSync(configDir, { recursive: true });
     loadConfig();
-    if (resolveHarness() === 'opencode') ensureAgents();
     const examplesDir = installExamples();
 
     console.log('dossier: initialized');

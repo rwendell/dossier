@@ -14,7 +14,6 @@ import { runGapPreflight } from '../evidence/gap-picker.js';
 import { loadConfig } from '../config/config.js';
 import {
   displayPath,
-  getRuntimeDir,
   resolveOutputDir,
 } from '../config/paths.js';
 import {
@@ -183,7 +182,6 @@ export async function runAnswer(options: AnswerRunOptions): Promise<void> {
       agent: 'dossier-answerer',
       title: `Answer: ${slug}`,
       timeout: options.timeout ?? 10 * 60 * 1000,
-      cwd: getRuntimeDir(),
       provider: options.provider,
       model: options.model,
       accept: (value) =>

@@ -5,9 +5,8 @@ import { parse as parseYaml } from 'yaml';
 export interface AgentSpecMeta {
   agent: string;
   systemPrompt: string;
-  /** Tool names used by the direct and Pi backends. Empty means no tools; null means defaults. */
+  /** Tool names used by the direct backend. Empty means no tools; null means defaults. */
   tools: string[] | null;
-  maxTurns?: number;
 }
 
 const PI_TOOL_NAMES: Record<string, string> = {
@@ -40,12 +39,10 @@ export function parseAgentMarkdown(
     raw && typeof raw === 'object' && !Array.isArray(raw)
       ? (raw as Record<string, unknown>)
       : {};
-  const steps = Number(frontmatter.steps);
   return {
     agent,
     systemPrompt,
     tools: mapPermissions(agent, frontmatter.permissions),
-    maxTurns: Number.isFinite(steps) && steps > 0 ? steps : undefined,
   };
 }
 
@@ -75,7 +72,7 @@ function mapPermissions(agent: string, value: unknown): string[] | null {
     const tool = PI_TOOL_NAMES[String(rule.action)];
     if (!tool) {
       throw new Error(
-        `Agent ${agent} allows "${String(rule.action)}", which the direct and Pi backends cannot map.`,
+        `Agent ${agent} allows "${String(rule.action)}", which the direct backend cannot map.`,
       );
     }
     if (!tools.includes(tool)) tools.push(tool);

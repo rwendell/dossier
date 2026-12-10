@@ -11,7 +11,6 @@ import {
   getExamplesDir,
   getLogDir,
   getProfileCacheDir,
-  getRuntimeDir,
   freelanceFile,
   resolveOutputDir,
 } from '../../config/paths.js';
@@ -50,7 +49,6 @@ export const pathsCommand: CommandModule<object, PathsArgs> = {
       logs: getLogDir(),
       fonts: getFontDir(),
       examples: getExamplesDir(),
-      runtime: getRuntimeDir(),
       profileCache: getProfileCacheDir(),
       career: careerFile,
       freelance: freelanceFile,

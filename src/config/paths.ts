@@ -90,23 +90,6 @@ export const legacyProposalFile = join(dataDir, 'proposal.yml');
 export const legacyUpworkFile = join(dataDir, 'upwork.yml');
 export const configFile = join(configDir, 'config.yml');
 
-export function getRuntimeDir(): string {
-  return join(getCacheDir(), 'opencode');
-}
-
-export function getAgentsDir(): string {
-  return join(getRuntimeDir(), '.opencode', 'agents');
-}
-
-export function getPiRuntimeDir(): string {
-  return join(getCacheDir(), 'pi');
-}
-
-export function getPiAgentPromptFile(agent: string): string {
-  const safe = String(agent).replace(/[^a-zA-Z0-9._-]/g, '_');
-  return join(getPiRuntimeDir(), `${safe}.md`);
-}
-
 export function getLogDir(): string {
   return join(getCacheDir(), 'logs');
 }
@@ -158,10 +141,6 @@ export function ensureBaseDirs(): void {
   for (const dir of [dataDir, configDir, getCacheDir()]) {
     mkdirSync(dir, { recursive: true });
   }
-}
-
-export function ensureRuntimeDir(): void {
-  mkdirSync(getAgentsDir(), { recursive: true });
 }
 
 export function cacheFile(...parts: string[]): string {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AgentSpec } from '../src/llm/harness.js';
+import type { AgentSpec } from '../src/llm/runner.js';
 import { parseDirectModel, runDirect } from '../src/llm/direct.js';
 
 const originalOpenRouter = process.env.OPENROUTER_API_KEY;
@@ -25,7 +25,6 @@ function spec(overrides: Partial<AgentSpec> = {}): AgentSpec {
     systemPrompt: 'You are a resume tailoring engine.',
     model: 'openrouter/deepseek/deepseek-v4.1-flash-1017#high',
     timeout: 30_000,
-    cwd: '/tmp/dossier',
     tools: ['web_fetch', 'web_search'],
     ...overrides,
   };
@@ -155,13 +154,38 @@ describe('OpenRouter direct', () => {
   });
 
   it('reports HTTP errors without throwing', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => reply({ error: { message: 'bad key' } }, 401)),
+    const fetchMock = vi.fn(async () =>
+      reply({ error: { message: 'bad key' } }, 401),
     );
+    vi.stubGlobal('fetch', fetchMock);
     const result = await runDirect(spec());
     expect(result.failure).toBe('OpenRouter 401: bad key');
     expect(result.output).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries 5xx responses once before succeeding', async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        calls += 1;
+        if (calls === 1) return reply({ error: { message: 'busy' } }, 503);
+        return reply({
+          status: 'completed',
+          output: [
+            {
+              type: 'message',
+              content: [{ type: 'output_text', text: '{"ok":true}' }],
+            },
+          ],
+          usage: { input_tokens: 1, output_tokens: 1 },
+        });
+      }),
+    );
+    const result = await runDirect(spec({ tools: [] }));
+    expect(result.output).toEqual({ ok: true });
+    expect(calls).toBe(2);
   });
 
   it('reports a missing key', async () => {

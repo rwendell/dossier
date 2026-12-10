@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { extractJson } from './json.js';
-import type { AgentSpec, HarnessRun, LlmStats } from './harness.js';
+import type { AgentRun, AgentSpec, LlmStats } from './runner.js';
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/responses';
 const OPENCODE_BASE = 'https://opencode.ai/inference';
@@ -23,7 +23,7 @@ interface DirectTarget {
   reasoning?: string;
 }
 
-export async function runDirect(spec: AgentSpec): Promise<HarnessRun> {
+export async function runDirect(spec: AgentSpec): Promise<AgentRun> {
   const target = parseDirectModel(spec.model);
   if (!target) {
     return failure(
@@ -63,7 +63,7 @@ export function parseDirectModel(model: string | null): DirectTarget | null {
 async function runOpenRouter(
   spec: AgentSpec,
   target: DirectTarget,
-): Promise<HarnessRun> {
+): Promise<AgentRun> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) {
     return failure('OPENROUTER_API_KEY is not set.');
@@ -124,7 +124,7 @@ async function runOpenRouter(
 async function runOpenCode(
   spec: AgentSpec,
   target: DirectTarget,
-): Promise<HarnessRun> {
+): Promise<AgentRun> {
   const key = process.env.OPENCODE_API_KEY;
   if (!key) {
     return failure('OPENCODE_API_KEY is not set.');
@@ -285,6 +285,13 @@ interface JsonPostFailure {
 
 type JsonPostResult = JsonPostSuccess | JsonPostFailure;
 
+type AttemptResult =
+  | JsonPostSuccess
+  | (JsonPostFailure & { retryable?: boolean });
+
+const MAX_ATTEMPTS = 3;
+const RETRY_BASE_MS = 500;
+
 async function postJson(
   url: string,
   headers: Record<string, string>,
@@ -292,6 +299,26 @@ async function postJson(
   timeout: number,
   label: string,
 ): Promise<JsonPostResult> {
+  let lastRaw = '';
+  let lastFailure = '';
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    const result = await postOnce(url, headers, body, timeout, label);
+    lastRaw = result.raw;
+    if (result.ok) return result;
+    lastFailure = result.failure;
+    if (!result.retryable || attempt === MAX_ATTEMPTS - 1) break;
+    await sleep(RETRY_BASE_MS * (attempt + 1));
+  }
+  return { ok: false, raw: lastRaw, failure: lastFailure };
+}
+
+async function postOnce(
+  url: string,
+  headers: Record<string, string>,
+  body: Record<string, unknown>,
+  timeout: number,
+  label: string,
+): Promise<AttemptResult> {
   let response: Response;
   try {
     response = await fetch(url, {
@@ -313,6 +340,7 @@ async function postJson(
       ok: false,
       raw: '',
       failure: `${label} request failed: ${message}`,
+      retryable: true,
     };
   }
 
@@ -332,6 +360,7 @@ async function postJson(
       ok: false,
       raw: '',
       failure: `${label} response failed: ${message}`,
+      retryable: true,
     };
   }
   let json: Record<string, unknown> | null = null;
@@ -347,6 +376,7 @@ async function postJson(
       ok: false,
       raw,
       failure: `${label} ${response.status}: ${detail}`,
+      retryable: response.status === 429 || response.status >= 500,
     };
   }
   if (!json) {
@@ -366,13 +396,17 @@ async function postJson(
   return { ok: true, raw, json };
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 function errorMessage(json: Record<string, unknown> | null): string {
   const error = asRecord(json?.error);
   if (error && typeof error.message === 'string') return error.message;
   return '';
 }
 
-function failure(message: string): HarnessRun {
+function failure(message: string): AgentRun {
   return {
     stdout: '',
     stderr: message,

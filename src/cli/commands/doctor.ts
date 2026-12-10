@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import type { CommandModule } from 'yargs';
 import { loadCareer } from '../../career/load.js';
 import { loadConfig, type Config } from '../../config/config.js';
@@ -7,7 +7,6 @@ import {
   careerFile,
   configFile,
   dataDir,
-  getAgentsDir,
   getCacheDir,
   getCacheMode,
   getCacheSource,
@@ -29,8 +28,6 @@ import {
   systemSerif,
 } from '../../resume/fonts.js';
 import { loadFreelanceConfig } from '../../upwork/settings.js';
-import { ensureAgents } from '../../llm/agents.js';
-import { resolveHarness } from '../../llm/harness.js';
 import { styles } from '../../util/style.js';
 
 type Status = 'ok' | 'warn' | 'error' | 'info';
@@ -47,18 +44,7 @@ export const doctorCommand: CommandModule = {
       configError = oneLine(error);
     }
 
-    const harness = resolveHarness();
-    let agentInstallError = '';
-    if (harness === 'opencode') {
-      try {
-        ensureAgents();
-      } catch (error) {
-        agentInstallError = oneLine(error);
-      }
-    }
-
     const cacheDir = getCacheDir();
-    const agentsDir = getAgentsDir();
     const githubCacheFile = getGithubCacheFile();
     const localProjectsCacheFile = getLocalProjectsCacheFile();
     let failures = 0;
@@ -104,42 +90,39 @@ export const doctorCommand: CommandModule = {
     const nodeMajor = Number(process.versions.node.split('.')[0]);
     check('node', nodeMajor >= 20, process.versions.node, true);
 
-    const harnessVersion =
-      harness === 'direct'
-        ? ''
-        : commandVersion(harness === 'pi' ? 'pi' : 'opencode', ['--version']);
-    if (harness === 'direct') {
-      const openRouterKey = Boolean(process.env.OPENROUTER_API_KEY);
-      const openCodeKey = Boolean(process.env.OPENCODE_API_KEY);
-      check(
-        'api keys',
-        openRouterKey || openCodeKey,
-        openRouterKey || openCodeKey
-          ? [openRouterKey && 'OpenRouter', openCodeKey && 'OpenCode Go']
-              .filter(Boolean)
-              .join(' + ')
-          : 'set OPENROUTER_API_KEY and/or OPENCODE_API_KEY',
-        true,
-      );
+    const openRouterKey = process.env.OPENROUTER_API_KEY;
+    const openCodeKey = process.env.OPENCODE_API_KEY;
+    check(
+      'api keys',
+      Boolean(openRouterKey || openCodeKey),
+      openRouterKey || openCodeKey
+        ? [openRouterKey && 'OpenRouter', openCodeKey && 'OpenCode Go']
+            .filter(Boolean)
+            .join(' + ')
+        : 'set OPENROUTER_API_KEY and/or OPENCODE_API_KEY',
+      true,
+    );
+    if (openRouterKey) {
+      const result = await probeOpenRouterKey(openRouterKey);
       check(
         'openrouter key',
-        openRouterKey,
-        openRouterKey ? 'set' : 'missing; web research needs it',
-        false,
-      );
-      check(
-        'opencode key',
-        openCodeKey,
-        openCodeKey ? 'set' : 'optional; no-tool agents',
-        false,
+        result.status === 'ok',
+        result.detail,
+        result.status === 'error',
       );
     } else {
       check(
-        harness,
-        Boolean(harnessVersion),
-        harnessVersion || 'not found',
-        true,
+        'openrouter key',
+        false,
+        'missing; web research needs it',
+        false,
       );
+    }
+    if (openCodeKey) {
+      const result = await probeOpenCodeKey(openCodeKey);
+      check('opencode key', result.status === 'ok', result.detail, false);
+    } else {
+      info('opencode key', 'optional; no-tool agents');
     }
 
     const ghVersion = commandVersion('gh', ['--version']);
@@ -262,31 +245,6 @@ export const doctorCommand: CommandModule = {
     );
 
     heading('Runtime');
-    const requiredAgents = [
-      'dossier-proposer.md',
-      'dossier-answerer.md',
-      'dossier-tailor.md',
-      'dossier-scout.md',
-      'dossier-bullet-writer.md',
-      'dossier-auditor.md',
-    ];
-    const agentInstalled = requiredAgents.every((file) =>
-      existsSync(`${agentsDir}/${file}`),
-    );
-    if (harness === 'opencode') {
-      check(
-        'agents',
-        agentInstalled && !agentInstallError,
-        agentInstallError ||
-          (agentInstalled
-            ? styles.path(agentsDir)
-            : `missing files in ${styles.path(agentsDir)}`),
-        true,
-      );
-    } else {
-      info('agents', 'built-in prompts');
-    }
-
     if (existsSync(getExamplesDir())) {
       check('examples', true, styles.path(getExamplesDir()), false);
     } else {
@@ -295,7 +253,6 @@ export const doctorCommand: CommandModule = {
 
     heading('Info');
     info('provider', config?.provider ?? 'unknown (config error)');
-    info('backend', harness);
     info('cache mode', `${getCacheMode()} (${getCacheSource()})`);
     info('freelance config', freelancePath ?? 'using built-in defaults');
     const confirmedFacts = loadConfirmedFacts();
@@ -315,13 +272,6 @@ export const doctorCommand: CommandModule = {
         `${instructionClaims.length} read like notes, not claims; skipped at load`,
         false,
       );
-    }
-
-    if (harness === 'opencode' && existsSync(agentsDir)) {
-      const agents = readdirSync(agentsDir).filter((file) =>
-        file.endsWith('.md'),
-      );
-      info('agent files', agents.join(', ') || 'none');
     }
 
     console.log('');
@@ -347,6 +297,51 @@ export const doctorCommand: CommandModule = {
     }
   },
 };
+
+interface KeyProbe {
+  status: 'ok' | 'warn' | 'error';
+  detail: string;
+}
+
+function probeOpenRouterKey(key: string): Promise<KeyProbe> {
+  return probeKey('https://openrouter.ai/api/v1/key', key, {}, 'OpenRouter');
+}
+
+function probeOpenCodeKey(key: string): Promise<KeyProbe> {
+  return probeKey(
+    'https://opencode.ai/inference/go/v1/usage',
+    key,
+    {
+      'User-Agent': 'dossier',
+      'x-opencode-session': 'ses_doctor',
+    },
+    'OpenCode',
+  );
+}
+
+async function probeKey(
+  url: string,
+  key: string,
+  headers: Record<string, string>,
+  label: string,
+): Promise<KeyProbe> {
+  try {
+    const response = await fetch(url, {
+      headers: { ...headers, Authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (response.ok) return { status: 'ok', detail: 'valid' };
+    if (response.status === 401 || response.status === 403) {
+      return { status: 'error', detail: 'invalid or expired' };
+    }
+    return { status: 'warn', detail: `HTTP ${response.status}` };
+  } catch (error) {
+    return {
+      status: 'warn',
+      detail: `${label} check failed: ${oneLine(error)}`,
+    };
+  }
+}
 
 function commandVersion(command: string, args: string[]): string {
   const result = spawnSync(command, args, {

@@ -2,23 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runAgent } from '../src/llm/providers.js';
 
 const originalKey = process.env.OPENROUTER_API_KEY;
-const originalHarness = process.env.DOSSIER_HARNESS;
 
 beforeEach(() => {
   process.env.OPENROUTER_API_KEY = 'test-openrouter-key';
-  delete process.env.DOSSIER_HARNESS;
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
   if (originalKey === undefined) delete process.env.OPENROUTER_API_KEY;
   else process.env.OPENROUTER_API_KEY = originalKey;
-  if (originalHarness === undefined) delete process.env.DOSSIER_HARNESS;
-  else process.env.DOSSIER_HARNESS = originalHarness;
 });
 
 describe('default direct backend', () => {
-  it('runs the shipped agent through OpenRouter without a harness', async () => {
+  it('runs the shipped agent through OpenRouter', async () => {
     let body: Record<string, unknown> | null = null;
     vi.stubGlobal(
       'fetch',
@@ -51,10 +47,8 @@ describe('default direct backend', () => {
       model: 'openrouter/deepseek/deepseek-v4.1-flash-1017#high',
       provider: 'openrouter',
       timeout: 30_000,
-      cwd: '/tmp/dossier',
     });
 
-    expect(result.harness).toBe('direct');
     expect(result.output).toEqual({ resume: {}, trace: {} });
     expect(body).not.toBeNull();
     expect(body!.instructions).toContain(
