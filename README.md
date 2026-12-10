@@ -10,9 +10,9 @@ data stays in XDG directories, and the published resume site stays in a separate
 
 ## Quick start
 
-Requirements: Node.js 20 or newer, an authenticated `opencode`, Chrome
-(Puppeteer can download one), and `aube`. Install `gh` only if you want GitHub
-project sync.
+Requirements: Node.js 20 or newer, an authenticated `opencode` (default) or
+`pi`, Chrome (Puppeteer can download one), and `aube`. Install `gh` only if you
+want GitHub project sync.
 
 ```bash
 aube add -g @rwendell/dossier
@@ -33,6 +33,24 @@ Dossier writes generated files to the current directory. A job-tailored resume
 is `resume-<slug>.pdf`. A generic resume is `FirstNameLastName-Resume.pdf`, such
 as `RyanWendell-Resume.pdf`; its JSON Resume and evidence trace stay in the
 cache.
+
+### Agent harness
+
+Dossier runs its agents through OpenCode by default. To use Pi for one run:
+
+```bash
+dossier --harness pi tailor 'https://www.upwork.com/jobs/...'
+```
+
+Or export it for the shell:
+
+```bash
+export DOSSIER_HARNESS=pi
+```
+
+The Pi harness needs `pi` on `PATH`. Its research agents are restricted to
+`web_search` and `web_fetch`; install a Pi package that provides those tools,
+such as `pi-web-access`. `dossier doctor` checks the selected harness.
 
 ## Commands
 
@@ -73,6 +91,7 @@ Run `dossier <command> --help` for flags.
 | `~/.local/share/dossier/freelance.yml` | Proposal defaults |
 | `~/.config/dossier/config.yml` | Theme, provider, output, cache |
 | `~/.cache/dossier/` | Regenerable cache: synced projects, logs, precursors, traces |
+| `~/.cache/dossier/pi/` | Pi system prompts generated from `agents/` |
 | `~/.cache/dossier/confirmed-facts.json` | Facts you confirm in the gap picker |
 
 A source checkout uses `<repo>/.cache` instead. Run `dossier paths` to see the

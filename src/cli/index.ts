@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import { setCliCacheSelection, type CacheMode } from '../config/paths.js';
+import { setCliHarness } from '../llm/harness.js';
 import { normalizeCliArgs } from './args.js';
 import { styles } from '../util/style.js';
 import { doctorCommand } from './commands/doctor.js';
@@ -46,12 +47,18 @@ const cli = yargs(normalizeCliArgs(hideBin(process.argv)))
     describe: 'Use the XDG cache (same as --cache-mode release)',
     default: false,
   })
+  .option('harness', {
+    type: 'string',
+    choices: ['opencode', 'pi'] as const,
+    describe: 'Agent harness (default: opencode or DOSSIER_HARNESS)',
+  })
   .middleware((argv) => {
     const values = argv as {
       cacheMode?: CacheMode;
       cacheDir?: string;
       dev?: boolean;
       release?: boolean;
+      harness?: string;
     };
     if (values.dev && values.release) {
       throw new Error('Use only one of --dev or --release.');
@@ -65,6 +72,7 @@ const cli = yargs(normalizeCliArgs(hideBin(process.argv)))
       mode,
       dir: values.cacheDir,
     });
+    setCliHarness(values.harness);
   })
   .command(initCommand)
   .command(doctorCommand)

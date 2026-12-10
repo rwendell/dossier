@@ -24,7 +24,6 @@ import {
 import { readJobInput } from '../job/input.js';
 import { jobFromCareer } from '../job/career.js';
 import type { Job } from '../job/types.js';
-import { prepareAgents } from '../llm/agents.js';
 import { LlmError, runAgentWithSpinner } from '../llm/providers.js';
 import {
   hasProjectCache,
@@ -177,7 +176,6 @@ export async function runAnswer(options: AnswerRunOptions): Promise<void> {
     writeRunLog(base, '.prompt.txt', prompt);
   }
 
-  prepareAgents();
   let generated;
   try {
     generated = runAgentWithSpinner({

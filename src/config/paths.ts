@@ -98,6 +98,15 @@ export function getAgentsDir(): string {
   return join(getRuntimeDir(), '.opencode', 'agents');
 }
 
+export function getPiRuntimeDir(): string {
+  return join(getCacheDir(), 'pi');
+}
+
+export function getPiAgentPromptFile(agent: string): string {
+  const safe = String(agent).replace(/[^a-zA-Z0-9._-]/g, '_');
+  return join(getPiRuntimeDir(), `${safe}.md`);
+}
+
 export function getLogDir(): string {
   return join(getCacheDir(), 'logs');
 }

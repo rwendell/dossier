@@ -2,7 +2,6 @@ import { checkbox, input } from '@inquirer/prompts';
 import type { Career } from '../career/schema.js';
 import { displayPath, getRuntimeDir } from '../config/paths.js';
 import type { Job } from '../job/types.js';
-import { prepareAgents } from '../llm/agents.js';
 import { runAgentWithSpinner } from '../llm/providers.js';
 import { buildGapPrompt } from '../resume/prompt.js';
 import { styles } from '../util/style.js';
@@ -48,7 +47,6 @@ export async function runGapPreflight({
   if (debug) writeRunLog(base, '.gap-prompt.txt', prompt);
 
   try {
-    prepareAgents();
     const analysis = runAgentWithSpinner({
       prompt,
       agent: 'dossier-scout',

@@ -22,7 +22,8 @@ Vitest. `build` writes `dist/`.
 
 ## Agents
 
-Dossier ships project-local agents in `agents/`. On startup they are installed
+Dossier keeps one prompt per agent in `agents/`, with a small frontmatter block
+for mode, step limit, and permissions. The OpenCode adapter installs the files
 to the runtime directory:
 
 ```text
@@ -30,7 +31,17 @@ to the runtime directory:
 ```
 
 OpenCode is invoked with that cache directory as its working directory, so the
-`dossier-*` agents do not appear in your global OpenCode TUI.
+`dossier-*` agents do not appear in your global OpenCode TUI. The Pi adapter
+strips the frontmatter, writes the prompt body to `<cache>/pi/<agent>.md`, and
+passes it with `--append-system-prompt`.
+
+Both adapters receive the same `AgentSpec`; `src/llm/harness.ts` selects the
+adapter from `--harness` or `DOSSIER_HARNESS`. Add harness-specific behavior in
+the adapter, not in the prompts.
+
+The Pi adapter does not enforce the frontmatter `steps` limit yet; the per-run
+timeout bounds the work. A turn-count abort can be added when Dossier moves to
+the Pi SDK.
 
 ## Global binary during development
 

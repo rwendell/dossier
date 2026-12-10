@@ -1,9 +1,11 @@
+import { loadAgentSpec } from './agent-spec.js';
 import {
-  parseOpencodeOutput,
-  parseOpencodeStats,
-  runOpencode,
-  type OpencodeStats,
-} from './opencode.js';
+  getHarnessAdapter,
+  resolveHarness,
+  type AgentSpec,
+  type HarnessName,
+  type LlmStats,
+} from './harness.js';
 import { createSpinner } from '../util/spinner.js';
 
 export const DEFAULT_OPENCODE_MODEL =
@@ -51,7 +53,7 @@ export interface LlmAttempt {
   status?: number | null;
   stderr?: string;
   raw?: string;
-  stats?: OpencodeStats | null;
+  stats?: LlmStats | null;
 }
 
 export interface RunAgentResult {
@@ -59,8 +61,9 @@ export interface RunAgentResult {
   provider: ProviderTarget;
   model: string | null;
   raw: string;
-  stats: OpencodeStats | null;
+  stats: LlmStats | null;
   attempts: LlmAttempt[];
+  harness: HarnessName;
 }
 
 export interface RunAgentOptions {
@@ -71,6 +74,7 @@ export interface RunAgentOptions {
   cwd: string;
   provider?: string;
   model?: string;
+  harness?: string;
   accept?: (value: Record<string, unknown>) => boolean;
   onAttempt?: (event: {
     phase: 'start' | 'failed' | 'succeeded';
@@ -80,7 +84,7 @@ export interface RunAgentOptions {
     label: string;
     timeout: number;
     reason?: string;
-    stats?: OpencodeStats | null;
+    stats?: LlmStats | null;
   }) => void;
 }
 
@@ -164,9 +168,14 @@ export function runAgent({
   cwd,
   provider,
   model,
+  harness: harnessOption,
   accept,
   onAttempt,
 }: RunAgentOptions): RunAgentResult {
+  const harness = resolveHarness(harnessOption);
+  const adapter = getHarnessAdapter(harness);
+  adapter.prepare?.(cwd);
+  const agentSpec = harness === 'pi' ? loadAgentSpec(agent) : null;
   const chain = resolveProviderChain({ provider, model });
   const attempts: LlmAttempt[] = [];
   let lastRaw = '';
@@ -186,17 +195,21 @@ export function runAgent({
 
     onAttempt?.({ ...context, phase: 'start' });
 
-    const result = runOpencode({
-      prompt,
+    const spec: AgentSpec = {
       agent,
+      prompt,
+      systemPrompt: agentSpec?.systemPrompt ?? '',
       model: target.model,
       title,
       timeout: targetTimeout,
       cwd,
-    });
-    const raw = typeof result.stdout === 'string' ? result.stdout : '';
+      tools: agentSpec?.tools ?? null,
+      maxTurns: agentSpec?.maxTurns,
+    };
+    const result = adapter.run(spec);
+    const raw = result.stdout;
     if (raw) lastRaw = raw;
-    const stderr = typeof result.stderr === 'string' ? result.stderr : '';
+    const stderr = result.stderr;
 
     if (result.error) {
       const timedOut =
@@ -224,7 +237,14 @@ export function runAgent({
       continue;
     }
 
-    const output = parseOpencodeOutput(raw);
+    if (result.failure) {
+      const reason = truncate(result.failure, 1200);
+      attempts.push({ ...context, reason, status: result.status, stderr, raw });
+      onAttempt?.({ ...context, phase: 'failed', reason });
+      continue;
+    }
+
+    const output = result.output;
     if (!output) {
       const reason = 'did not return a JSON object';
       attempts.push({ ...context, reason, status: 0, stderr, raw });
@@ -239,7 +259,7 @@ export function runAgent({
       continue;
     }
 
-    const stats = parseOpencodeStats(raw);
+    const stats = result.stats;
     onAttempt?.({ ...context, phase: 'succeeded', stats });
     return {
       output,
@@ -248,6 +268,7 @@ export function runAgent({
       raw,
       stats,
       attempts,
+      harness,
     };
   }
 
@@ -352,7 +373,7 @@ function formatFailure(attempts: LlmAttempt[]): string {
     lines.push(`  ${index + 1}. ${attempt.label}: ${attempt.reason}`);
   });
   lines.push(
-    'Pass --provider opencode|go|openrouter to force one, or set DOSSIER_LLM_PROVIDER.',
+    'Pass --provider opencode|go|openrouter and --harness opencode|pi to force one, or set DOSSIER_LLM_PROVIDER / DOSSIER_HARNESS.',
   );
   return lines.join('\n');
 }

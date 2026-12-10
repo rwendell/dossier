@@ -5,7 +5,8 @@ Install dossier, create the data files, and resolve paths and fonts.
 ## Requirements
 
 - Node.js 20 or newer.
-- `opencode` on `PATH`, authenticated for model calls.
+- `opencode` on `PATH`, authenticated for model calls. Pi is also supported;
+  see [Agent harness](#agent-harness).
 - Chrome for PDF rendering and Upwork page/profile fetching. Puppeteer can
   download one.
 - `aube` for global installation and the source scripts.
@@ -71,6 +72,7 @@ Legacy `proposal.yml` and `upwork.yml` files are copied to `freelance.yml` when
   fonts/                         # fallback serif
   logs/                          # debug prompts and raw output
   opencode/.opencode/agents/     # runtime agent prompts
+  pi/                            # Pi system prompts
   precursors/resume-*.json       # JSON Resume behind each PDF
   traces/resume-*.trace.json     # evidence trace for each resume
   tailor/<slug>/                 # layout measurement scratch
@@ -132,6 +134,21 @@ provider: auto
 
 `DOSSIER_OUTPUT_DIR` overrides `output.dir`. `DOSSIER_PROVIDER` overrides
 `provider`.
+
+## Agent harness
+
+OpenCode is the default. Select Pi for one command or the whole shell:
+
+```bash
+dossier --harness pi tailor 'https://www.upwork.com/jobs/...'
+DOSSIER_HARNESS=pi dossier proposal 'https://www.upwork.com/jobs/...'
+```
+
+The `--harness` flag wins over `DOSSIER_HARNESS`. Pi must be installed and
+authenticated. Research agents are restricted to `web_search` and `web_fetch`;
+install a Pi package that provides those tools, such as `pi-web-access`.
+`dossier doctor` checks the selected harness instead of always requiring
+OpenCode.
 
 ## PDF fonts
 

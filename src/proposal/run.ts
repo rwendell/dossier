@@ -25,7 +25,6 @@ import {
   type ProposalOutput,
 } from '../evidence/verify.js';
 import { readJobInput } from '../job/input.js';
-import { prepareAgents } from '../llm/agents.js';
 import { LlmError, runAgentWithSpinner } from '../llm/providers.js';
 import {
   hasProjectCache,
@@ -262,7 +261,6 @@ export async function runProposal(
     writeRunLog(base, '.prompt.txt', prompt);
   }
 
-  prepareAgents();
   let generated;
   try {
     generated = runAgentWithSpinner({

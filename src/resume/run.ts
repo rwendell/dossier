@@ -29,7 +29,6 @@ import {
 import type { Candidate } from '../evidence/verify.js';
 import { readJobInput } from '../job/input.js';
 import type { Job } from '../job/types.js';
-import { prepareAgents } from '../llm/agents.js';
 import { LlmError, runAgentWithSpinner } from '../llm/providers.js';
 import {
   hasProjectCache,
@@ -223,8 +222,6 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
       options.noRender ? resumePath : pdfPath,
     )}`,
   );
-
-  prepareAgents();
 
   const shouldPrompt = options.prompt ?? true;
   const shouldPreflight = options.preflight ?? true;

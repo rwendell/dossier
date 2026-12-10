@@ -30,6 +30,7 @@ import {
 } from '../../resume/fonts.js';
 import { loadFreelanceConfig } from '../../upwork/settings.js';
 import { ensureAgents } from '../../llm/agents.js';
+import { resolveHarness } from '../../llm/harness.js';
 import { styles } from '../../util/style.js';
 
 type Status = 'ok' | 'warn' | 'error' | 'info';
@@ -46,11 +47,14 @@ export const doctorCommand: CommandModule = {
       configError = oneLine(error);
     }
 
+    const harness = resolveHarness();
     let agentInstallError = '';
-    try {
-      ensureAgents();
-    } catch (error) {
-      agentInstallError = oneLine(error);
+    if (harness === 'opencode') {
+      try {
+        ensureAgents();
+      } catch (error) {
+        agentInstallError = oneLine(error);
+      }
     }
 
     const cacheDir = getCacheDir();
@@ -100,13 +104,11 @@ export const doctorCommand: CommandModule = {
     const nodeMajor = Number(process.versions.node.split('.')[0]);
     check('node', nodeMajor >= 20, process.versions.node, true);
 
-    const opencodeVersion = commandVersion('opencode', ['--version']);
-    check(
-      'opencode',
-      Boolean(opencodeVersion),
-      opencodeVersion || 'not found',
-      true,
+    const harnessVersion = commandVersion(
+      harness === 'pi' ? 'pi' : 'opencode',
+      ['--version'],
     );
+    check(harness, Boolean(harnessVersion), harnessVersion || 'not found', true);
 
     const ghVersion = commandVersion('gh', ['--version']);
     check('gh', Boolean(ghVersion), ghVersion || 'not found', false);
@@ -239,15 +241,19 @@ export const doctorCommand: CommandModule = {
     const agentInstalled = requiredAgents.every((file) =>
       existsSync(`${agentsDir}/${file}`),
     );
-    check(
-      'agents',
-      agentInstalled && !agentInstallError,
-      agentInstallError ||
-        (agentInstalled
-          ? styles.path(agentsDir)
-          : `missing files in ${styles.path(agentsDir)}`),
-      true,
-    );
+    if (harness === 'opencode') {
+      check(
+        'agents',
+        agentInstalled && !agentInstallError,
+        agentInstallError ||
+          (agentInstalled
+            ? styles.path(agentsDir)
+            : `missing files in ${styles.path(agentsDir)}`),
+        true,
+      );
+    } else {
+      info('agents', 'built-in prompts (Pi)');
+    }
 
     if (existsSync(getExamplesDir())) {
       check('examples', true, styles.path(getExamplesDir()), false);
@@ -257,6 +263,7 @@ export const doctorCommand: CommandModule = {
 
     heading('Info');
     info('provider', config?.provider ?? 'unknown (config error)');
+    info('harness', harness);
     info('cache mode', `${getCacheMode()} (${getCacheSource()})`);
     info('freelance config', freelancePath ?? 'using built-in defaults');
     const confirmedFacts = loadConfirmedFacts();
@@ -278,7 +285,7 @@ export const doctorCommand: CommandModule = {
       );
     }
 
-    if (existsSync(agentsDir)) {
+    if (harness === 'opencode' && existsSync(agentsDir)) {
       const agents = readdirSync(agentsDir).filter((file) =>
         file.endsWith('.md'),
       );
