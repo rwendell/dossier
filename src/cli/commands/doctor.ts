@@ -104,11 +104,43 @@ export const doctorCommand: CommandModule = {
     const nodeMajor = Number(process.versions.node.split('.')[0]);
     check('node', nodeMajor >= 20, process.versions.node, true);
 
-    const harnessVersion = commandVersion(
-      harness === 'pi' ? 'pi' : 'opencode',
-      ['--version'],
-    );
-    check(harness, Boolean(harnessVersion), harnessVersion || 'not found', true);
+    const harnessVersion =
+      harness === 'direct'
+        ? ''
+        : commandVersion(harness === 'pi' ? 'pi' : 'opencode', ['--version']);
+    if (harness === 'direct') {
+      const openRouterKey = Boolean(process.env.OPENROUTER_API_KEY);
+      const openCodeKey = Boolean(process.env.OPENCODE_API_KEY);
+      check(
+        'api keys',
+        openRouterKey || openCodeKey,
+        openRouterKey || openCodeKey
+          ? [openRouterKey && 'OpenRouter', openCodeKey && 'OpenCode Go']
+              .filter(Boolean)
+              .join(' + ')
+          : 'set OPENROUTER_API_KEY and/or OPENCODE_API_KEY',
+        true,
+      );
+      check(
+        'openrouter key',
+        openRouterKey,
+        openRouterKey ? 'set' : 'missing; web research needs it',
+        false,
+      );
+      check(
+        'opencode key',
+        openCodeKey,
+        openCodeKey ? 'set' : 'optional; no-tool agents',
+        false,
+      );
+    } else {
+      check(
+        harness,
+        Boolean(harnessVersion),
+        harnessVersion || 'not found',
+        true,
+      );
+    }
 
     const ghVersion = commandVersion('gh', ['--version']);
     check('gh', Boolean(ghVersion), ghVersion || 'not found', false);
@@ -252,7 +284,7 @@ export const doctorCommand: CommandModule = {
         true,
       );
     } else {
-      info('agents', 'built-in prompts (Pi)');
+      info('agents', 'built-in prompts');
     }
 
     if (existsSync(getExamplesDir())) {
@@ -263,7 +295,7 @@ export const doctorCommand: CommandModule = {
 
     heading('Info');
     info('provider', config?.provider ?? 'unknown (config error)');
-    info('harness', harness);
+    info('backend', harness);
     info('cache mode', `${getCacheMode()} (${getCacheSource()})`);
     info('freelance config', freelancePath ?? 'using built-in defaults');
     const confirmedFacts = loadConfirmedFacts();

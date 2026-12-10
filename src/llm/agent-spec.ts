@@ -5,7 +5,7 @@ import { parse as parseYaml } from 'yaml';
 export interface AgentSpecMeta {
   agent: string;
   systemPrompt: string;
-  /** Pi tool names. Empty means no tools; null means harness defaults. */
+  /** Tool names used by the direct and Pi backends. Empty means no tools; null means defaults. */
   tools: string[] | null;
   maxTurns?: number;
 }
@@ -75,7 +75,7 @@ function mapPermissions(agent: string, value: unknown): string[] | null {
     const tool = PI_TOOL_NAMES[String(rule.action)];
     if (!tool) {
       throw new Error(
-        `Agent ${agent} allows "${String(rule.action)}", which the Pi harness cannot map.`,
+        `Agent ${agent} allows "${String(rule.action)}", which the direct and Pi backends cannot map.`,
       );
     }
     if (!tools.includes(tool)) tools.push(tool);

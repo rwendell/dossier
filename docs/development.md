@@ -23,7 +23,12 @@ Vitest. `build` writes `dist/`.
 ## Agents
 
 Dossier keeps one prompt per agent in `agents/`, with a small frontmatter block
-for mode, step limit, and permissions. The OpenCode adapter installs the files
+for mode, step limit, and permissions. The default direct backend reads the
+prompt in memory and maps web permissions to OpenRouter server tools; it creates
+no runtime agent files. OpenRouter receives `openrouter:web_search` and
+`openrouter:web_fetch`, while OpenCode Go is used only for agents with no tools.
+
+The OpenCode adapter remains available for development. It installs the files
 to the runtime directory:
 
 ```text
@@ -35,13 +40,13 @@ OpenCode is invoked with that cache directory as its working directory, so the
 strips the frontmatter, writes the prompt body to `<cache>/pi/<agent>.md`, and
 passes it with `--append-system-prompt`.
 
-Both adapters receive the same `AgentSpec`; `src/llm/harness.ts` selects the
-adapter from `--harness` or `DOSSIER_HARNESS`. Add harness-specific behavior in
+All backends receive the same `AgentSpec`; `src/llm/harness.ts` selects the
+backend from `--harness` or `DOSSIER_HARNESS`. Add backend-specific behavior in
 the adapter, not in the prompts.
 
-The Pi adapter does not enforce the frontmatter `steps` limit yet; the per-run
-timeout bounds the work. A turn-count abort can be added when Dossier moves to
-the Pi SDK.
+The direct backend requires `OPENROUTER_API_KEY` for web research and
+`OPENCODE_API_KEY` for no-tool runs on OpenCode Go. The Pi adapter does not
+enforce the frontmatter `steps` limit yet; the per-run timeout bounds the work.
 
 ## Global binary during development
 

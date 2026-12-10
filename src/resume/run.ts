@@ -250,7 +250,7 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
 
   let generated;
   try {
-    generated = runAgentWithSpinner({
+    generated = await runAgentWithSpinner({
       prompt,
       agent: 'dossier-tailor',
       title: `Tailor: ${slug}`,
@@ -467,7 +467,7 @@ async function runGapPreflight({
   }
 
   try {
-    const analysis = runAgentWithSpinner({
+    const analysis = await runAgentWithSpinner({
       prompt,
       agent: 'dossier-scout',
       title: `Gap analysis: ${slug}`,
@@ -557,7 +557,7 @@ async function runAudit({
 
     let result;
     try {
-      result = runAgentWithSpinner({
+      result = await runAgentWithSpinner({
         prompt,
         agent: 'dossier-auditor',
         title: `Audit: ${slug}`,
@@ -916,7 +916,7 @@ async function generateBulletOptions({
   });
 
   try {
-    const result = runAgentWithSpinner({
+    const result = await runAgentWithSpinner({
       prompt,
       agent: 'dossier-bullet-writer',
       title: 'Bullet options',

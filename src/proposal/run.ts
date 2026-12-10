@@ -263,7 +263,7 @@ export async function runProposal(
 
   let generated;
   try {
-    generated = runAgentWithSpinner({
+    generated = await runAgentWithSpinner({
       prompt,
       agent: 'dossier-proposer',
       title: `Proposal: ${slug}`,

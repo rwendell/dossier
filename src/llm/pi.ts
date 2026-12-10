@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { getPiAgentPromptFile, getPiRuntimeDir } from '../config/paths.js';
-import { extractJson } from './opencode.js';
+import { extractJson } from './json.js';
 import type { AgentSpec, HarnessRun, LlmStats } from './harness.js';
 
 const MAX_BUFFER = 100 * 1024 * 1024;

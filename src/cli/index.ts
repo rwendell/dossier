@@ -49,8 +49,8 @@ const cli = yargs(normalizeCliArgs(hideBin(process.argv)))
   })
   .option('harness', {
     type: 'string',
-    choices: ['opencode', 'pi'] as const,
-    describe: 'Agent harness (default: opencode or DOSSIER_HARNESS)',
+    choices: ['direct', 'opencode', 'pi'] as const,
+    describe: 'Agent backend (default: direct or DOSSIER_HARNESS)',
   })
   .middleware((argv) => {
     const values = argv as {

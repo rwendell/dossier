@@ -160,7 +160,7 @@ function openRouterChain(): ProviderTarget[] {
   return primary.model === fallback.model ? [primary] : [primary, fallback];
 }
 
-export function runAgent({
+export async function runAgent({
   prompt,
   agent,
   title,
@@ -171,11 +171,11 @@ export function runAgent({
   harness: harnessOption,
   accept,
   onAttempt,
-}: RunAgentOptions): RunAgentResult {
+}: RunAgentOptions): Promise<RunAgentResult> {
   const harness = resolveHarness(harnessOption);
   const adapter = getHarnessAdapter(harness);
   adapter.prepare?.(cwd);
-  const agentSpec = harness === 'pi' ? loadAgentSpec(agent) : null;
+  const agentSpec = harness === 'opencode' ? null : loadAgentSpec(agent);
   const chain = resolveProviderChain({ provider, model });
   const attempts: LlmAttempt[] = [];
   let lastRaw = '';
@@ -206,7 +206,7 @@ export function runAgent({
       tools: agentSpec?.tools ?? null,
       maxTurns: agentSpec?.maxTurns,
     };
-    const result = adapter.run(spec);
+    const result = await adapter.run(spec);
     const raw = result.stdout;
     if (raw) lastRaw = raw;
     const stderr = result.stderr;
@@ -275,13 +275,15 @@ export function runAgent({
   throw new LlmError(attempts, lastRaw);
 }
 
-export function runAgentWithSpinner(options: RunAgentOptions): RunAgentResult {
+export async function runAgentWithSpinner(
+  options: RunAgentOptions,
+): Promise<RunAgentResult> {
   const spinner = createSpinner();
   const onAttempt = options.onAttempt;
 
   spinner.start('Calling model...');
   try {
-    return runAgent({
+    return await runAgent({
       ...options,
       onAttempt: (event) => {
         if (event.phase === 'start') {
@@ -373,7 +375,7 @@ function formatFailure(attempts: LlmAttempt[]): string {
     lines.push(`  ${index + 1}. ${attempt.label}: ${attempt.reason}`);
   });
   lines.push(
-    'Pass --provider opencode|go|openrouter and --harness opencode|pi to force one, or set DOSSIER_LLM_PROVIDER / DOSSIER_HARNESS.',
+    'Pass --provider opencode|go|openrouter and --harness direct|opencode|pi to force one, or set DOSSIER_LLM_PROVIDER / DOSSIER_HARNESS.',
   );
   return lines.join('\n');
 }

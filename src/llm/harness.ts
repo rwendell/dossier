@@ -1,4 +1,5 @@
 import { prepareAgents } from './agents.js';
+import { runDirect } from './direct.js';
 import {
   parseOpencodeOutput,
   parseOpencodeStats,
@@ -6,7 +7,7 @@ import {
 } from './opencode.js';
 import { runPi } from './pi.js';
 
-export type HarnessName = 'opencode' | 'pi';
+export type HarnessName = 'opencode' | 'pi' | 'direct';
 
 export interface LlmStats {
   cost: number;
@@ -27,7 +28,7 @@ export interface AgentSpec {
   title?: string;
   timeout: number;
   cwd: string;
-  /** Pi tool names. Empty means no tools; null means the harness defaults. */
+  /** Tool names used by the direct and Pi backends. Empty means no tools; null means defaults. */
   tools: string[] | null;
   maxTurns?: number;
 }
@@ -46,7 +47,7 @@ export interface HarnessRun {
 export interface HarnessAdapter {
   readonly name: HarnessName;
   prepare?(cwd: string): void;
-  run(spec: AgentSpec): HarnessRun;
+  run(spec: AgentSpec): Promise<HarnessRun>;
 }
 
 let cliHarness: string | undefined;
@@ -57,14 +58,15 @@ export function setCliHarness(value: string | undefined): void {
 
 export function resolveHarness(value?: string): HarnessName {
   const requested = String(
-    value ?? cliHarness ?? process.env.DOSSIER_HARNESS ?? 'opencode',
+    value ?? cliHarness ?? process.env.DOSSIER_HARNESS ?? 'direct',
   )
     .trim()
     .toLowerCase();
+  if (requested === 'direct' || requested === 'api') return 'direct';
   if (requested === 'opencode' || requested === 'oc') return 'opencode';
   if (requested === 'pi') return 'pi';
   throw new Error(
-    `Unknown harness "${value ?? cliHarness ?? process.env.DOSSIER_HARNESS}". Use opencode or pi.`,
+    `Unknown harness "${value ?? cliHarness ?? process.env.DOSSIER_HARNESS}". Use direct, opencode, or pi.`,
   );
 }
 
@@ -73,7 +75,7 @@ const opencodeAdapter: HarnessAdapter = {
   prepare() {
     prepareAgents();
   },
-  run(spec) {
+  async run(spec) {
     const result = runOpencode({
       prompt: spec.prompt,
       agent: spec.agent,
@@ -96,12 +98,20 @@ const opencodeAdapter: HarnessAdapter = {
 
 const piAdapter: HarnessAdapter = {
   name: 'pi',
-  run: runPi,
+  async run(spec) {
+    return runPi(spec);
+  },
+};
+
+const directAdapter: HarnessAdapter = {
+  name: 'direct',
+  run: runDirect,
 };
 
 const adapters: Record<HarnessName, HarnessAdapter> = {
   opencode: opencodeAdapter,
   pi: piAdapter,
+  direct: directAdapter,
 };
 
 export function getHarnessAdapter(name: HarnessName): HarnessAdapter {

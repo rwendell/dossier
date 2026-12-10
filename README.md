@@ -10,12 +10,15 @@ data stays in XDG directories, and the published resume site stays in a separate
 
 ## Quick start
 
-Requirements: Node.js 20 or newer, an authenticated `opencode` (default) or
-`pi`, Chrome (Puppeteer can download one), and `aube`. Install `gh` only if you
-want GitHub project sync.
+Requirements: Node.js 20 or newer, an OpenRouter API key for agents that
+research the web, optionally an OpenCode Go API key for agents without tools,
+Chrome (Puppeteer can download one), and `aube`. Install `gh` only if you want
+GitHub project sync.
 
 ```bash
 aube add -g @rwendell/dossier
+export OPENROUTER_API_KEY="..."
+# Optional: export OPENCODE_API_KEY="..."
 dossier init
 dossier doctor
 ```
@@ -34,23 +37,19 @@ is `resume-<slug>.pdf`. A generic resume is `FirstNameLastName-Resume.pdf`, such
 as `RyanWendell-Resume.pdf`; its JSON Resume and evidence trace stay in the
 cache.
 
-### Agent harness
+### Model backends
 
-Dossier runs its agents through OpenCode by default. To use Pi for one run:
-
-```bash
-dossier --harness pi tailor 'https://www.upwork.com/jobs/...'
-```
-
-Or export it for the shell:
+Dossier calls model APIs directly. OpenRouter is the default backend and
+provides web search and fetch as server tools. OpenCode Go is supported for
+agents that do not use tools, such as the auditor and bullet writer.
 
 ```bash
-export DOSSIER_HARNESS=pi
+export OPENROUTER_API_KEY="..."
+export OPENCODE_API_KEY="..."   # optional
 ```
 
-The Pi harness needs `pi` on `PATH`. Its research agents are restricted to
-`web_search` and `web_fetch`; install a Pi package that provides those tools,
-such as `pi-web-access`. `dossier doctor` checks the selected harness.
+OpenCode and Pi CLI backends remain available for development with
+`--harness opencode` or `--harness pi`; they are not required.
 
 ## Commands
 
@@ -91,7 +90,6 @@ Run `dossier <command> --help` for flags.
 | `~/.local/share/dossier/freelance.yml` | Proposal defaults |
 | `~/.config/dossier/config.yml` | Theme, provider, output, cache |
 | `~/.cache/dossier/` | Regenerable cache: synced projects, logs, precursors, traces |
-| `~/.cache/dossier/pi/` | Pi system prompts generated from `agents/` |
 | `~/.cache/dossier/confirmed-facts.json` | Facts you confirm in the gap picker |
 
 A source checkout uses `<repo>/.cache` instead. Run `dossier paths` to see the

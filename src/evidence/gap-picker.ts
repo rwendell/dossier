@@ -47,7 +47,7 @@ export async function runGapPreflight({
   if (debug) writeRunLog(base, '.gap-prompt.txt', prompt);
 
   try {
-    const analysis = runAgentWithSpinner({
+    const analysis = await runAgentWithSpinner({
       prompt,
       agent: 'dossier-scout',
       title: `Gap analysis: ${slug}`,

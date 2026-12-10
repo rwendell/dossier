@@ -37,7 +37,7 @@ afterEach(() => {
 });
 
 describe.skipIf(isWindows)('OpenCode subprocess adapter', () => {
-  it('keeps the run/agent/format/model arguments and parses JSONL', () => {
+  it('keeps the run/agent/format/model arguments and parses JSONL', async () => {
     const cache = join(root, 'cache');
     const cwd = join(root, 'cwd');
     const argsFile = join(root, 'args.txt');
@@ -59,11 +59,12 @@ printf '%s\\n' '{"type":"step_finish","part":{"cost":0.01,"tokens":{"input":2,"o
     delete process.env.DOSSIER_HARNESS;
     process.env.OPENCODE_ARGS_FILE = argsFile;
 
-    const result = runAgent({
+    const result = await runAgent({
       prompt: 'The task prompt.',
       agent: 'dossier-tailor',
       model: 'opencode/test#high',
       provider: 'opencode',
+      harness: 'opencode',
       timeout: 10_000,
       cwd: getRuntimeDir(),
     });

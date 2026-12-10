@@ -5,8 +5,9 @@ Install dossier, create the data files, and resolve paths and fonts.
 ## Requirements
 
 - Node.js 20 or newer.
-- `opencode` on `PATH`, authenticated for model calls. Pi is also supported;
-  see [Agent harness](#agent-harness).
+- An OpenRouter API key for agents that research the web, and optionally an
+  OpenCode Go API key for agents without tools. See
+  [Model backends](#model-backends).
 - Chrome for PDF rendering and Upwork page/profile fetching. Puppeteer can
   download one.
 - `aube` for global installation and the source scripts.
@@ -71,8 +72,6 @@ Legacy `proposal.yml` and `upwork.yml` files are copied to `freelance.yml` when
   local-projects.json            # scanned XDG projects dir
   fonts/                         # fallback serif
   logs/                          # debug prompts and raw output
-  opencode/.opencode/agents/     # runtime agent prompts
-  pi/                            # Pi system prompts
   precursors/resume-*.json       # JSON Resume behind each PDF
   traces/resume-*.trace.json     # evidence trace for each resume
   tailor/<slug>/                 # layout measurement scratch
@@ -135,20 +134,21 @@ provider: auto
 `DOSSIER_OUTPUT_DIR` overrides `output.dir`. `DOSSIER_PROVIDER` overrides
 `provider`.
 
-## Agent harness
+## Model backends
 
-OpenCode is the default. Select Pi for one command or the whole shell:
+Dossier calls model APIs directly. OpenRouter is the default backend and gives
+research agents web search and fetch through OpenRouter server tools. OpenCode
+Go is supported for agents that do not use tools, such as the auditor and
+bullet writer.
 
 ```bash
-dossier --harness pi tailor 'https://www.upwork.com/jobs/...'
-DOSSIER_HARNESS=pi dossier proposal 'https://www.upwork.com/jobs/...'
+export OPENROUTER_API_KEY="..."
+export OPENCODE_API_KEY="..."   # optional
 ```
 
-The `--harness` flag wins over `DOSSIER_HARNESS`. Pi must be installed and
-authenticated. Research agents are restricted to `web_search` and `web_fetch`;
-install a Pi package that provides those tools, such as `pi-web-access`.
-`dossier doctor` checks the selected harness instead of always requiring
-OpenCode.
+`dossier doctor` checks the configured keys. OpenCode and Pi CLI backends remain
+available for development with `--harness opencode` or `--harness pi`; they are
+not required and are not used by default.
 
 ## PDF fonts
 
@@ -177,16 +177,16 @@ dossier doctor
 ```
 
 `paths` prints resolved data, config, cache, and output paths. `doctor` checks
-Node, `opencode`, Chrome, installed agent prompts, and parses `career.yml`,
-`config.yml`, and `freelance.yml`. It also prints the active cache mode and the
-confirmed facts status. Status lines use `[ok]`, `[warn]`, `[error]`, and
-`[info]`.
+Node, the model API keys, Chrome, and parses `career.yml`, `config.yml`, and
+`freelance.yml`. It also prints the active cache mode and the confirmed facts
+status. Status lines use `[ok]`, `[warn]`, `[error]`, and `[info]`.
 
 ## New device
 
 ```bash
 # 1. Install the tools.
 aube add -g @rwendell/dossier
+export OPENROUTER_API_KEY="..."
 dossier --version
 dossier paths
 
@@ -222,7 +222,8 @@ Secrets to recreate:
 | Secret | Where | Used for |
 | --- | --- | --- |
 | `gh auth login` | device | GitHub repo sync |
-| `opencode auth` | device | model calls |
+| `OPENROUTER_API_KEY` | shell or secrets manager | default model calls and web research |
+| `OPENCODE_API_KEY` | shell or secrets manager | optional no-tool agents |
 | `NPM_TOKEN` | dossier repo secret | `v*` tag releases |
 | `GIST_TOKEN` | json-resume repo secret | mirroring published JSON to the gist |
 

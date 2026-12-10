@@ -19,8 +19,8 @@ afterEach(() => {
 });
 
 describe('harness selection', () => {
-  it('defaults to opencode', () => {
-    expect(resolveHarness()).toBe('opencode');
+  it('defaults to direct', () => {
+    expect(resolveHarness()).toBe('direct');
   });
 
   it('reads DOSSIER_HARNESS', () => {
@@ -35,6 +35,8 @@ describe('harness selection', () => {
   });
 
   it('accepts explicit values and aliases', () => {
+    expect(resolveHarness('direct')).toBe('direct');
+    expect(resolveHarness('api')).toBe('direct');
     expect(resolveHarness('pi')).toBe('pi');
     expect(resolveHarness('oc')).toBe('opencode');
     expect(resolveHarness('opencode')).toBe('opencode');
@@ -45,6 +47,7 @@ describe('harness selection', () => {
   });
 
   it('exposes one adapter per harness', () => {
+    expect(getHarnessAdapter('direct').name).toBe('direct');
     expect(getHarnessAdapter('opencode').name).toBe('opencode');
     expect(getHarnessAdapter('pi').name).toBe('pi');
   });

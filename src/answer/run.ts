@@ -178,7 +178,7 @@ export async function runAnswer(options: AnswerRunOptions): Promise<void> {
 
   let generated;
   try {
-    generated = runAgentWithSpinner({
+    generated = await runAgentWithSpinner({
       prompt,
       agent: 'dossier-answerer',
       title: `Answer: ${slug}`,
