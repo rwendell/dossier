@@ -283,7 +283,7 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
     const raw = error instanceof LlmError ? error.raw : '';
     const logPath =
       raw || options.debug
-        ? writeRunLog(base, '.opencode-output.jsonl', raw)
+        ? writeRunLog(base, '.raw-output.jsonl', raw)
         : null;
     if (!(error instanceof LlmError)) throw error;
     const saved = logPath ? ` Raw output saved to ${logPath}.` : '';
@@ -337,7 +337,7 @@ export async function runTailor(options: TailorRunOptions): Promise<void> {
   if (initialVerification.errors.length > 0) {
     const logPath = writeRunLog(
       base,
-      '.opencode-output.jsonl',
+      '.raw-output.jsonl',
       generated.raw || '',
     );
     for (const error of initialVerification.errors) {
