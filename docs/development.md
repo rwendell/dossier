@@ -55,7 +55,9 @@ aube publish --access=public
 ```
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`, which runs typecheck,
-tests, and build, then publishes with the `NPM_TOKEN` repository secret.
+tests, and build, then publishes with npm trusted publishing (OIDC), so no npm
+token is needed. The package's trusted publisher on npmjs.com must point at this
+repository and `release.yml`.
 
 ## Publishing resumes
 
