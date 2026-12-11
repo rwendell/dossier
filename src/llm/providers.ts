@@ -95,9 +95,11 @@ export class LlmError extends Error {
 export function resolveProviderChain({
   provider,
   model,
+  tools,
 }: {
   provider?: string;
   model?: string;
+  tools?: string[] | null;
 } = {}): ProviderTarget[] {
   const requested = normalizeProvider(
     provider ||
@@ -116,6 +118,20 @@ export function resolveProviderChain({
           ? 'opencode'
           : 'openrouter';
       return [createTarget(name, normalizeModelForProvider(name, model))];
+    }
+
+    // OpenCode Go has no server-side web tools, so only no-tool agents
+    // can use it. Everything with tools stays on OpenRouter.
+    if (tools && tools.length === 0 && process.env.OPENCODE_API_KEY) {
+      return [
+        createTarget(
+          'go',
+          process.env.OPENCODE_GO_MODEL
+            ? normalizeModelForProvider('go', process.env.OPENCODE_GO_MODEL)
+            : DEFAULT_GO_MODEL,
+        ),
+        ...openRouterChain(),
+      ];
     }
 
     return openRouterChain();
@@ -160,7 +176,11 @@ export async function runAgent({
   onAttempt,
 }: RunAgentOptions): Promise<RunAgentResult> {
   const agentSpec = loadAgentSpec(agent);
-  const chain = resolveProviderChain({ provider, model });
+  const chain = resolveProviderChain({
+    provider,
+    model,
+    tools: agentSpec.tools,
+  });
   const attempts: LlmAttempt[] = [];
   let lastRaw = '';
 

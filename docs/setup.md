@@ -147,6 +147,11 @@ export OPENROUTER_API_KEY="..."
 export OPENCODE_API_KEY="..."   # optional
 ```
 
+Routing: agents with web tools use OpenRouter; no-tool agents try OpenCode Go
+first when `OPENCODE_API_KEY` is set, then fall back to OpenRouter. The model is
+explicit (DeepSeek V4.1 Flash, with a Claude Haiku fallback); OpenRouter's
+auto-router is not used. `--provider` overrides the routing.
+
 `dossier doctor` checks the configured keys and validates them with the
 providers.
 

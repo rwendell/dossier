@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runAgent } from '../src/llm/providers.js';
 
 const originalKey = process.env.OPENROUTER_API_KEY;
+const originalGoKey = process.env.OPENCODE_API_KEY;
 
 beforeEach(() => {
   process.env.OPENROUTER_API_KEY = 'test-openrouter-key';
@@ -11,6 +12,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
   if (originalKey === undefined) delete process.env.OPENROUTER_API_KEY;
   else process.env.OPENROUTER_API_KEY = originalKey;
+  if (originalGoKey === undefined) delete process.env.OPENCODE_API_KEY;
+  else process.env.OPENCODE_API_KEY = originalGoKey;
 });
 
 describe('default direct backend', () => {
@@ -58,5 +61,40 @@ describe('default direct backend', () => {
       expect.objectContaining({ type: 'openrouter:web_search' }),
       expect.objectContaining({ type: 'openrouter:web_fetch' }),
     ]);
+  });
+
+  it('routes a no-tool agent to OpenCode Go', async () => {
+    process.env.OPENCODE_API_KEY = 'test-go-key';
+    let url = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (nextUrl: string) => {
+        url = nextUrl;
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: { content: '{"findings":[]}' },
+                finish_reason: 'stop',
+              },
+            ],
+            usage: { prompt_tokens: 5, completion_tokens: 2 },
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const result = await runAgent({
+      prompt: 'Audit this draft.',
+      agent: 'dossier-auditor',
+      timeout: 30_000,
+    });
+
+    expect(result.provider.name).toBe('go');
+    expect(url).toBe(
+      'https://opencode.ai/inference/go/openai/v1/chat/completions',
+    );
+    expect(result.output).toEqual({ findings: [] });
   });
 });

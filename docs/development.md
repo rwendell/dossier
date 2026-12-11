@@ -32,6 +32,11 @@ OpenCode Go is used only for agents with no tools.
 model chain and calls `src/llm/direct.ts`. Add provider-specific behavior in the
 direct clients, not in the prompts.
 
+Auto routing uses the agent's tool policy: web-tool agents stay on OpenRouter,
+while no-tool agents try OpenCode Go first when `OPENCODE_API_KEY` is set, then
+fall back to OpenRouter. An explicit `--provider` wins. The model is explicit;
+OpenRouter's auto-router is not used.
+
 The direct backend requires `OPENROUTER_API_KEY` for web research and
 `OPENCODE_API_KEY` for no-tool runs on OpenCode Go. `dossier doctor` validates
 the keys it finds.
