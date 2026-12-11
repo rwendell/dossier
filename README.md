@@ -17,11 +17,12 @@ GitHub project sync.
 
 ```bash
 aube add -g @rwendell/dossier
-export OPENROUTER_API_KEY="..."
-# Optional: export OPENCODE_API_KEY="..."
 dossier init
 dossier doctor
 ```
+
+If no API key is configured, the first model command opens a setup wizard. You
+can also run `dossier setup` at any time to add or replace keys.
 
 Edit `~/.local/share/dossier/career.yml` and add your contact details in
 `career.private.yml`, then run:
@@ -50,9 +51,23 @@ export OPENCODE_API_KEY="..."   # optional
 ```
 
 Routing: agents with web tools use OpenRouter; no-tool agents try OpenCode Go
-first when `OPENCODE_API_KEY` is set, then fall back to OpenRouter. The model is
-explicit (DeepSeek V4.1 Flash, with a Claude Haiku fallback); OpenRouter's
-auto-router is not used. `--provider` overrides the routing.
+first when an OpenCode key is configured, then fall back to OpenRouter. The
+model is explicit (DeepSeek V4.1 Flash, with a Claude Haiku fallback);
+OpenRouter's auto-router is not used.
+
+Override routing per agent in `config.yml`:
+
+```yaml
+routing:
+  dossier-auditor: go
+  dossier-bullet-writer: go
+  dossier-tailor: openrouter
+```
+
+Unlisted agents use the top-level `provider` setting. `--provider` overrides
+everything for one run. Run `dossier setup` to store keys in
+`~/.config/dossier/auth.json` (mode 0600); environment variables still take
+precedence.
 
 `dossier doctor` checks the configured keys.
 
@@ -63,6 +78,7 @@ auto-router is not used. `--provider` overrides the routing.
 | `dossier tailor [job]` | Build a one-page resume and PDF |
 | `dossier proposal [job]` | Write a grounded Upwork proposal |
 | `dossier answer [job] -q <question>` | Answer an application question |
+| `dossier setup` | Configure and validate model API keys |
 | `dossier verify <resume>` | Check schema, evidence, numbers, and page count |
 | `dossier sync [github\|local\|all]` | Cache project metadata |
 | `dossier score <job>` | Explain project candidate ranking |
@@ -93,7 +109,8 @@ Run `dossier <command> --help` for flags.
 | `~/.local/share/dossier/career.yml` | Career facts, projects, skills, rules |
 | `~/.local/share/dossier/career.private.yml` | Name, contact details, location |
 | `~/.local/share/dossier/freelance.yml` | Proposal defaults |
-| `~/.config/dossier/config.yml` | Theme, provider, output, cache |
+| `~/.config/dossier/config.yml` | Theme, provider, routing, output, cache |
+| `~/.config/dossier/auth.json` | Stored API keys (mode 0600) |
 | `~/.cache/dossier/` | Regenerable cache: synced projects, logs, precursors, traces |
 | `~/.cache/dossier/confirmed-facts.json` | Facts you confirm in the gap picker |
 

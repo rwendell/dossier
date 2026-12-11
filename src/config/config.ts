@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
-import { configFile, setConfigCacheSelection } from './paths.js';
+import { getConfigFile, setConfigCacheSelection } from './paths.js';
 
 export const ProviderSchema = z.enum([
   'auto',
@@ -26,6 +26,7 @@ export const ConfigSchema = z
       .default({ mode: 'auto', dir: '' }),
     theme: z.string().default('jsonresume-theme-straightforward'),
     provider: ProviderSchema.default('auto'),
+    routing: z.record(z.string(), ProviderSchema).default({}),
   });
 
 export type Config = z.infer<typeof ConfigSchema>;
@@ -36,16 +37,17 @@ export interface LoadedConfig {
 }
 
 export function loadConfig(): LoadedConfig {
-  if (!existsSync(configFile)) {
+  const file = getConfigFile();
+  if (!existsSync(file)) {
     const config = parseConfig({});
     setConfigCacheSelection(config.cache);
     return { config, path: null };
   }
 
-  const raw = parseYaml(readFileSync(configFile, 'utf8')) ?? {};
+  const raw = parseYaml(readFileSync(file, 'utf8')) ?? {};
   const config = parseConfig(raw);
   setConfigCacheSelection(config.cache);
-  return { config, path: configFile };
+  return { config, path: file };
 }
 
 /**
@@ -89,6 +91,10 @@ function withEnv(
 }
 
 export function formatConfig(config: Config): string {
+  const routing = Object.entries(config.routing)
+    .map(([agent, provider]) => `  ${agent}: ${JSON.stringify(provider)}`)
+    .join('\n');
+  const routingBlock = routing ? `routing:\n${routing}` : 'routing: {}';
   return `# dossier machine configuration
 output:
   # Empty means the current working directory.
@@ -104,5 +110,9 @@ cache:
 
 theme: ${JSON.stringify(config.theme)}
 provider: ${JSON.stringify(config.provider)}
+
+# Optional per-agent provider overrides. Unlisted agents use provider above.
+# Values: auto | openrouter | opencode | go
+${routingBlock}
 `;
 }

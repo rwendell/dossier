@@ -90,6 +90,13 @@ export const legacyProposalFile = join(dataDir, 'proposal.yml');
 export const legacyUpworkFile = join(dataDir, 'upwork.yml');
 export const configFile = join(configDir, 'config.yml');
 
+export function getConfigFile(): string {
+  const dir = process.env.DOSSIER_CONFIG_HOME
+    ? resolve(process.env.DOSSIER_CONFIG_HOME)
+    : configDir;
+  return join(dir, 'config.yml');
+}
+
 export function getLogDir(): string {
   return join(getCacheDir(), 'logs');
 }

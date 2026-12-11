@@ -70,4 +70,22 @@ describe('provider routing', () => {
     expect(chain).toHaveLength(1);
     expect(chain[0]!.name).toBe('go');
   });
+
+  it('honors a configured provider for an agent', () => {
+    process.env.OPENCODE_API_KEY = 'test-key';
+    const chain = resolveProviderChain({
+      routing: 'openrouter',
+      tools: [],
+    });
+    expect(chain.every((target) => target.name === 'openrouter')).toBe(true);
+  });
+
+  it('lets a configured Go provider apply to a web agent', () => {
+    const chain = resolveProviderChain({
+      routing: 'go',
+      tools: ['web_search'],
+    });
+    expect(chain).toHaveLength(1);
+    expect(chain[0]!.name).toBe('go');
+  });
 });

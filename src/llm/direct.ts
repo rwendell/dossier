@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { getApiKey } from '../config/auth.js';
 import { extractJson } from './json.js';
 import type { AgentRun, AgentSpec, LlmStats } from './runner.js';
 
@@ -64,7 +65,7 @@ async function runOpenRouter(
   spec: AgentSpec,
   target: DirectTarget,
 ): Promise<AgentRun> {
-  const key = process.env.OPENROUTER_API_KEY;
+  const key = getApiKey('openrouter');
   if (!key) {
     return failure('OPENROUTER_API_KEY is not set.');
   }
@@ -125,7 +126,7 @@ async function runOpenCode(
   spec: AgentSpec,
   target: DirectTarget,
 ): Promise<AgentRun> {
-  const key = process.env.OPENCODE_API_KEY;
+  const key = getApiKey('opencode');
   if (!key) {
     return failure('OPENCODE_API_KEY is not set.');
   }

@@ -28,6 +28,8 @@ import {
   systemSerif,
 } from '../../resume/fonts.js';
 import { loadFreelanceConfig } from '../../upwork/settings.js';
+import { getApiKey, hasAnyApiKey } from '../../config/auth.js';
+import { isInteractive, runSetup } from '../../config/setup.js';
 import { styles } from '../../util/style.js';
 
 type Status = 'ok' | 'warn' | 'error' | 'info';
@@ -42,6 +44,14 @@ export const doctorCommand: CommandModule = {
       config = loadConfig().config;
     } catch (error) {
       configError = oneLine(error);
+    }
+
+    if (!hasAnyApiKey() && isInteractive()) {
+      try {
+        await runSetup({ reason: 'missing' });
+      } catch {
+        // Keep running diagnostics even if the user cancels setup.
+      }
     }
 
     const cacheDir = getCacheDir();
@@ -90,8 +100,8 @@ export const doctorCommand: CommandModule = {
     const nodeMajor = Number(process.versions.node.split('.')[0]);
     check('node', nodeMajor >= 20, process.versions.node, true);
 
-    const openRouterKey = process.env.OPENROUTER_API_KEY;
-    const openCodeKey = process.env.OPENCODE_API_KEY;
+    const openRouterKey = getApiKey('openrouter');
+    const openCodeKey = getApiKey('opencode');
     check(
       'api keys',
       Boolean(openRouterKey || openCodeKey),

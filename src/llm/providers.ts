@@ -1,3 +1,6 @@
+import { loadConfig } from '../config/config.js';
+import { hasApiKey } from '../config/auth.js';
+import { ensureCredentials } from '../config/setup.js';
 import { loadAgentSpec } from './agent-spec.js';
 import { runDirect } from './direct.js';
 import type { AgentSpec, LlmStats } from './runner.js';
@@ -96,15 +99,18 @@ export function resolveProviderChain({
   provider,
   model,
   tools,
+  routing,
 }: {
   provider?: string;
   model?: string;
   tools?: string[] | null;
+  routing?: string;
 } = {}): ProviderTarget[] {
   const requested = normalizeProvider(
     provider ||
       process.env.DOSSIER_LLM_PROVIDER ||
       process.env.RESUME_LLM_PROVIDER ||
+      routing ||
       'auto',
   );
 
@@ -122,7 +128,7 @@ export function resolveProviderChain({
 
     // OpenCode Go has no server-side web tools, so only no-tool agents
     // can use it. Everything with tools stays on OpenRouter.
-    if (tools && tools.length === 0 && process.env.OPENCODE_API_KEY) {
+    if (tools && tools.length === 0 && hasApiKey('opencode')) {
       return [
         createTarget(
           'go',
@@ -175,11 +181,14 @@ export async function runAgent({
   accept,
   onAttempt,
 }: RunAgentOptions): Promise<RunAgentResult> {
+  await ensureCredentials();
+  const config = loadConfig().config;
   const agentSpec = loadAgentSpec(agent);
   const chain = resolveProviderChain({
     provider,
     model,
     tools: agentSpec.tools,
+    routing: config.routing[agent] ?? config.provider,
   });
   const attempts: LlmAttempt[] = [];
   let lastRaw = '';
@@ -279,6 +288,7 @@ export async function runAgent({
 export async function runAgentWithSpinner(
   options: RunAgentOptions,
 ): Promise<RunAgentResult> {
+  await ensureCredentials();
   const spinner = createSpinner();
   const onAttempt = options.onAttempt;
 

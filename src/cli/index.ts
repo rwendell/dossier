@@ -16,6 +16,7 @@ import { cleanCommand } from './commands/clean.js';
 import { syncCommand } from './commands/sync.js';
 import { scoreCommand } from './commands/score.js';
 import { fontsCommand } from './commands/fonts.js';
+import { setupCommand } from './commands/setup.js';
 
 const packageJson = JSON.parse(
   readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
@@ -67,6 +68,7 @@ const cli = yargs(normalizeCliArgs(hideBin(process.argv)))
     });
   })
   .command(initCommand)
+  .command(setupCommand)
   .command(doctorCommand)
   .command(pathsCommand)
   .command(proposalCommand)

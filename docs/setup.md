@@ -129,6 +129,9 @@ cache:
 
 theme: jsonresume-theme-straightforward
 provider: auto
+
+# Optional per-agent provider overrides. Unlisted agents use provider above.
+routing: {}
 ```
 
 `DOSSIER_OUTPUT_DIR` overrides `output.dir`. `DOSSIER_PROVIDER` overrides
@@ -148,12 +151,26 @@ export OPENCODE_API_KEY="..."   # optional
 ```
 
 Routing: agents with web tools use OpenRouter; no-tool agents try OpenCode Go
-first when `OPENCODE_API_KEY` is set, then fall back to OpenRouter. The model is
-explicit (DeepSeek V4.1 Flash, with a Claude Haiku fallback); OpenRouter's
-auto-router is not used. `--provider` overrides the routing.
+first when an OpenCode key is configured, then fall back to OpenRouter. The
+model is explicit (DeepSeek V4.1 Flash, with a Claude Haiku fallback);
+OpenRouter's auto-router is not used.
 
-`dossier doctor` checks the configured keys and validates them with the
-providers.
+Override routing per agent in `config.yml`:
+
+```yaml
+routing:
+  dossier-auditor: go
+  dossier-bullet-writer: go
+  dossier-tailor: openrouter
+```
+
+Unlisted agents use the top-level `provider` setting. `--provider` overrides
+everything for one run.
+
+`dossier setup` stores keys in `~/.config/dossier/auth.json` (mode 0600) after
+validating them; environment variables still take precedence. If no key is
+configured, the first model command opens the same wizard. `dossier doctor`
+checks the configured keys and validates them with the providers.
 
 ## PDF fonts
 
@@ -191,7 +208,7 @@ status. Status lines use `[ok]`, `[warn]`, `[error]`, and `[info]`.
 ```bash
 # 1. Install the tools.
 aube add -g @rwendell/dossier
-export OPENROUTER_API_KEY="..."
+dossier setup
 dossier --version
 dossier paths
 
@@ -227,8 +244,8 @@ Secrets to recreate:
 | Secret | Where | Used for |
 | --- | --- | --- |
 | `gh auth login` | device | GitHub repo sync |
-| `OPENROUTER_API_KEY` | shell or secrets manager | default model calls and web research |
-| `OPENCODE_API_KEY` | shell or secrets manager | optional no-tool agents |
+| `OPENROUTER_API_KEY` | `dossier setup` auth file or environment | default model calls and web research |
+| `OPENCODE_API_KEY` | `dossier setup` auth file or environment | optional no-tool agents |
 | `GIST_TOKEN` | json-resume repo secret | mirroring published JSON to the gist |
 
 `config.yml` is owned by chezmoi. Re-add it after local edits:

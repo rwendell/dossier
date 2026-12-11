@@ -10,6 +10,7 @@ const defaults = {
   cache: { mode: 'auto' as const, dir: '' },
   theme: 'jsonresume-theme-straightforward',
   provider: 'auto' as const,
+  routing: {},
 };
 
 describe('machine config defaults', () => {
@@ -40,6 +41,7 @@ describe('machine config defaults', () => {
         cache: null,
         theme: null,
         provider: null,
+        routing: null,
       },
       {},
     );
@@ -63,6 +65,22 @@ describe('machine config defaults', () => {
     expect(config.output.dir).toBe('/tmp/out');
   });
 
+  it('parses per-agent routing overrides', () => {
+    const config = parseConfig(
+      {
+        routing: {
+          'dossier-auditor': 'go',
+          'dossier-tailor': 'openrouter',
+        },
+      },
+      {},
+    );
+    expect(config.routing).toEqual({
+      'dossier-auditor': 'go',
+      'dossier-tailor': 'openrouter',
+    });
+  });
+
   it('formats the loaded values rather than hardcoding them', () => {
     const config = parseConfig(
       {
@@ -70,6 +88,9 @@ describe('machine config defaults', () => {
         cache: { mode: 'release', dir: '/tmp/cache' },
         theme: 'custom-theme',
         provider: 'openrouter',
+        routing: {
+          'dossier-auditor': 'go',
+        },
       },
       {},
     );
@@ -80,6 +101,7 @@ describe('machine config defaults', () => {
     expect(text).toContain('dir: "/tmp/cache"');
     expect(text).toContain('theme: "custom-theme"');
     expect(text).toContain('provider: "openrouter"');
+    expect(text).toContain('dossier-auditor: "go"');
     expect(text).not.toContain('editor');
   });
 });

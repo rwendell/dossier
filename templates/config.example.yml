@@ -13,3 +13,7 @@ cache:
 
 theme: "jsonresume-theme-straightforward"
 provider: "auto"
+
+# Optional per-agent provider overrides. Unlisted agents use provider above.
+# Values: auto | openrouter | opencode | go
+routing: {}
