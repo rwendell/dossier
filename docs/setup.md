@@ -224,7 +224,6 @@ Secrets to recreate:
 | `gh auth login` | device | GitHub repo sync |
 | `OPENROUTER_API_KEY` | shell or secrets manager | default model calls and web research |
 | `OPENCODE_API_KEY` | shell or secrets manager | optional no-tool agents |
-| `NPM_TOKEN` | dossier repo secret | `v*` tag releases |
 | `GIST_TOKEN` | json-resume repo secret | mirroring published JSON to the gist |
 
 `config.yml` is owned by chezmoi. Re-add it after local edits:
